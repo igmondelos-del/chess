@@ -1,21 +1,23 @@
+
 <!DOCTYPE html>
 <html lang="el">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MONDEL Chess</title>
+<title>MONDEL CHESS</title>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 
 <style>
 :root {
-    --bg: #10141c;
-    --panel: #1b2230;
-    --light: #e9e3d5;
-    --dark: #77966b;
-    --accent: #8cff9b;
-    --white-clock: #f4f4f4;
-    --black-clock: #242a36;
+    --bg: #0c111b;
+    --panel: #171f2d;
+    --panel2: #202b3d;
+    --green: #8df5a3;
+    --light-square: #e9e4d8;
+    --dark-square: #77966c;
+    --text: #f4f7fc;
+    --muted: #9eacc1;
 }
 
 * {
@@ -26,101 +28,131 @@ body {
     margin: 0;
     min-height: 100vh;
     background:
-        radial-gradient(circle at top, #283348 0%, #10141c 55%);
-    color: white;
+        radial-gradient(ellipse at top, #26354c 0%, #111722 48%, #080b11 100%);
+    color: var(--text);
     font-family: "Segoe UI", Arial, sans-serif;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    overflow-x: hidden;
+}
+
+button, select {
+    font: inherit;
 }
 
 header {
-    width: 100%;
-    padding: 12px 18px;
+    height: 66px;
+    padding: 0 22px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    border-bottom: 1px solid #ffffff0c;
 }
 
-.logo {
+.brand {
     font-size: 24px;
     font-weight: 900;
     letter-spacing: 2px;
-    color: var(--accent);
 }
 
-.logo span {
-    color: white;
+.brand span {
+    color: var(--green);
 }
 
-#status {
-    color: #c9d2e3;
+.header-status {
+    color: var(--muted);
     font-size: 13px;
-    text-align: center;
+    text-align: right;
 }
 
-.layout {
+main {
     width: 100%;
+    max-width: 1050px;
+    margin: auto;
+    padding: 20px 14px;
+    display: flex;
+    justify-content: center;
+    gap: 25px;
+}
+
+.game-area {
+    width: min(100%, 620px);
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 0 10px 12px;
+    gap: 12px;
 }
 
-.clock {
-    width: min(94vw, 560px);
+.player-bar {
     height: 58px;
+    background: var(--panel);
+    border: 1px solid #ffffff0c;
     border-radius: 12px;
+    padding: 8px 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 18px;
-    transition: 0.2s;
-    border: 2px solid transparent;
 }
 
-.clock.white {
-    background: var(--white-clock);
-    color: #151515;
+.player-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
 
-.clock.black {
-    background: var(--black-clock);
+.avatar {
+    width: 35px;
+    height: 35px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+}
+
+.black-avatar {
+    background: #080b10;
     color: white;
-    border-color: #3a4354;
+}
+
+.white-avatar {
+    background: #f5f2e9;
+    color: #141414;
+}
+
+.player-name {
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.player-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+}
+
+.clock {
+    font-size: 29px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 1px;
+    padding: 4px 12px;
+    border-radius: 8px;
+    color: #e7edf7;
+    background: #0d131e;
 }
 
 .clock.active {
-    border-color: var(--accent);
-    box-shadow: 0 0 16px #8cff9b44;
-    transform: scale(1.01);
-}
-
-.clock .player {
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.clock .time {
-    font-size: clamp(24px, 5vw, 34px);
-    font-weight: 900;
-    font-variant-numeric: tabular-nums;
+    color: #101a12;
+    background: var(--green);
+    box-shadow: 0 0 15px #8df5a322;
 }
 
 #board {
-    width: min(94vw, 560px, calc(100dvh - 245px));
+    width: 100%;
     aspect-ratio: 1;
-    container-type: inline-size;
     display: grid;
     grid-template-columns: repeat(8, 1fr);
     grid-template-rows: repeat(8, 1fr);
-    border: 5px solid #252d3b;
+    border: 5px solid #283448;
     border-radius: 8px;
     overflow: hidden;
-    box-shadow: 0 15px 40px #0007;
+    box-shadow: 0 18px 45px #0005;
     user-select: none;
     touch-action: manipulation;
 }
@@ -132,231 +164,334 @@ header {
     justify-content: center;
     aspect-ratio: 1;
     cursor: pointer;
-    touch-action: manipulation;
 }
 
-.light {
-    background: var(--light);
+.square.light {
+    background: var(--light-square);
 }
 
-.dark {
-    background: var(--dark);
+.square.dark {
+    background: var(--dark-square);
 }
 
 .square.selected {
-    background: #d7d94c !important;
+    background: #d7d94b !important;
+}
+
+.square.last-move {
+    background: #c9c95b !important;
+}
+
+.square.check {
+    background: #e45a5a !important;
+}
+
+.piece {
+    font-family: "DejaVu Sans", "Segoe UI Symbol", serif;
+    font-size: clamp(24px, 8.5vw, 65px);
+    line-height: 1;
+    z-index: 2;
+    cursor: grab;
+    pointer-events: auto;
+}
+
+.white-piece {
+    color: #ffffff;
+    -webkit-text-stroke: 1.15px #3a3a3a;
+    text-shadow: 0 2px 2px #0006;
+}
+
+.black-piece {
+    color: #171b22;
+    -webkit-text-stroke: 0.5px #050505;
+    text-shadow: 0 1px 1px #ffffff35;
 }
 
 .square.legal::after {
     content: "";
-    width: 27%;
-    height: 27%;
-    border-radius: 50%;
-    background: #20282066;
     position: absolute;
+    width: 26%;
+    height: 26%;
+    border-radius: 50%;
+    background: #17241b55;
+    z-index: 1;
 }
 
 .square.capture::after {
     content: "";
     position: absolute;
     inset: 3px;
-    border: 5px solid #b52e2e99;
+    border: 5px solid #b52e2e88;
     border-radius: 50%;
-}
-
-.piece {
-    font-family: "Segoe UI Symbol", "Arial Unicode MS", serif;
-    font-size: clamp(22px, 8.2cqi, 58px);
-    line-height: 1;
     z-index: 1;
-    cursor: grab;
-    filter: drop-shadow(0 1px 1px #0004);
 }
 
-.white-piece {
-    color: #fff;
-    text-shadow:
-        -1px -1px 1px #555,
-         1px  1px 1px #555,
-         0 2px 3px #0008;
+.coordinates {
+    position: absolute;
+    font-size: clamp(8px, 1.8vw, 12px);
+    font-weight: 800;
+    opacity: .8;
+    pointer-events: none;
 }
 
-.black-piece {
-    color: #161a20;
-    text-shadow: 0 1px 1px #777;
+.coord-file {
+    right: 3px;
+    bottom: 1px;
+}
+
+.coord-rank {
+    left: 3px;
+    top: 1px;
+}
+
+.light .coordinates {
+    color: #77966c;
+}
+
+.dark .coordinates {
+    color: #e9e4d8;
 }
 
 .controls {
-    width: min(94vw, 560px);
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: 7px;
+    gap: 8px;
 }
 
-button, select {
-    background: #263143;
-    color: white;
-    border: 1px solid #3b4960;
-    border-radius: 9px;
-    padding: 10px 13px;
-    font-size: 13px;
+.control-button {
+    flex: 1;
+    min-width: 90px;
+    padding: 11px 12px;
+    border: 1px solid #344258;
+    border-radius: 10px;
+    background: var(--panel2);
+    color: var(--text);
     font-weight: 700;
     cursor: pointer;
+    transition: .15s;
 }
 
-button:hover, select:hover {
-    background: #35445c;
+.control-button:hover {
+    background: #304158;
+    transform: translateY(-1px);
 }
 
-button.primary {
-    background: #5a9b5b;
-    border-color: #8cff9b;
-    color: #08120a;
+.control-button.primary {
+    background: var(--green);
+    color: #101a12;
+    border-color: var(--green);
+}
+
+.control-button.primary:hover {
+    background: #b0ffbf;
 }
 
 .settings {
-    width: min(94vw, 560px);
     display: flex;
-    justify-content: center;
     flex-wrap: wrap;
-    gap: 14px;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--panel);
+    color: var(--muted);
     font-size: 12px;
-    color: #cbd4e4;
 }
 
 .settings label {
     display: flex;
     align-items: center;
     gap: 6px;
+    cursor: pointer;
+}
+
+.settings input {
+    accent-color: var(--green);
+}
+
+select {
+    padding: 10px;
+    border-radius: 9px;
+    background: var(--panel2);
+    color: white;
+    border: 1px solid #344258;
+    cursor: pointer;
+}
+
+.moves-panel {
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--panel);
+}
+
+.moves-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--muted);
+    margin-bottom: 8px;
 }
 
 #moves {
-    width: min(94vw, 560px);
-    background: #171e2a;
-    border-radius: 10px;
-    padding: 8px 12px;
-    color: #aebbd0;
-    font-size: 12px;
-    max-height: 60px;
+    font-size: 13px;
+    line-height: 1.8;
+    max-height: 90px;
     overflow-y: auto;
+    color: #dce5f4;
+    word-break: break-word;
 }
 
-/* END GAME BANNER */
+.side-panel {
+    width: 260px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.info-card {
+    padding: 16px;
+    border-radius: 13px;
+    background: var(--panel);
+    border: 1px solid #ffffff0b;
+}
+
+.info-card h3 {
+    margin: 0 0 10px;
+    font-size: 14px;
+}
+
+.info-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+#gameMessage {
+    color: var(--green);
+    font-size: 14px;
+    font-weight: 800;
+}
+
 #endOverlay {
     position: fixed;
     inset: 0;
-    z-index: 100;
+    z-index: 50;
     display: none;
     align-items: center;
     justify-content: center;
-    background: #060912bb;
-    backdrop-filter: blur(7px);
+    background: #050811d9;
+    backdrop-filter: blur(8px);
 }
 
 #endOverlay.show {
     display: flex;
-    animation: fadeIn 0.45s ease;
 }
 
 .banner {
     position: relative;
-    width: min(90vw, 520px);
-    padding: 35px 20px;
+    width: min(90vw, 470px);
+    padding: 34px 20px;
     text-align: center;
-    border-radius: 24px;
-    background: linear-gradient(135deg, #182a20, #142037, #33234b);
-    border: 2px solid #8cff9b;
-    box-shadow:
-        0 0 30px #8cff9b55,
-        0 0 100px #9a5cff33;
-    animation: bannerPop 0.65s cubic-bezier(.16,1.3,.4,1);
+    border-radius: 22px;
+    border: 2px solid var(--green);
+    background: linear-gradient(140deg, #172b22, #172039, #302043);
+    box-shadow: 0 0 50px #8df5a333;
+    animation: pop .45s cubic-bezier(.16,1.3,.4,1);
 }
 
 #endTitle {
-    font-size: clamp(35px, 10vw, 65px);
+    font-size: clamp(32px, 9vw, 58px);
     font-weight: 1000;
-    letter-spacing: 2px;
     margin: 0;
-    background: linear-gradient(90deg, #fff, #8cff9b, #fff, #bba2ff);
-    background-size: 300%;
-    color: transparent;
-    background-clip: text;
-    animation: shine 2s linear infinite;
+    color: var(--green);
+    letter-spacing: 2px;
 }
 
 #endMessage {
-    margin: 12px 0 22px;
-    font-size: 18px;
-    color: #d8e6ff;
+    margin: 12px 0 24px;
+    color: #e3eaf7;
+    font-size: 16px;
 }
 
-#endOverlay button {
-    background: #8cff9b;
+.banner button {
+    background: var(--green);
     color: #101a12;
-    padding: 13px 22px;
-    font-size: 15px;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-weight: 900;
+    cursor: pointer;
 }
 
 .confetti {
     position: absolute;
-    width: 9px;
-    height: 15px;
-    top: -20px;
-    animation: confettiFall 3.2s linear forwards;
+    top: -15px;
+    width: 8px;
+    height: 14px;
+    animation: fall 3s linear forwards;
     pointer-events: none;
 }
 
-@keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
+@keyframes pop {
+    from { transform: scale(.5); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
 }
 
-@keyframes bannerPop {
-    from { transform: scale(.4) rotate(-8deg); opacity: 0; }
-    to { transform: scale(1) rotate(0); opacity: 1; }
-}
-
-@keyframes shine {
-    from { background-position: 0%; }
-    to { background-position: 300%; }
-}
-
-@keyframes confettiFall {
+@keyframes fall {
     to {
-        transform: translateY(110vh) rotate(900deg);
+        transform: translateY(110vh) rotate(720deg);
         opacity: 0;
     }
 }
 
-@media (max-height: 700px) {
-    header {
-        padding: 5px 12px;
+@media (max-width: 850px) {
+    main {
+        padding: 12px;
     }
 
-    .logo {
-        font-size: 20px;
+    .side-panel {
+        display: none;
+    }
+
+    .game-area {
+        max-width: 620px;
+    }
+
+    .piece {
+        font-size: clamp(24px, 10.2vw, 65px);
+    }
+}
+
+@media (max-width: 420px) {
+    header {
+        padding: 0 12px;
+    }
+
+    .brand {
+        font-size: 19px;
+    }
+
+    .header-status {
+        font-size: 11px;
+    }
+
+    main {
+        padding: 8px;
+    }
+
+    .player-bar {
+        height: 50px;
+        padding: 6px 9px;
     }
 
     .clock {
-        height: 44px;
-        padding: 5px 12px;
+        font-size: 23px;
+        padding: 4px 8px;
     }
 
-    .clock .time {
-        font-size: 25px;
-    }
-
-    #board {
-        width: min(88vw, calc(100dvh - 185px), 500px);
-    }
-
-    button, select {
-        padding: 7px 10px;
-    }
-
-    #moves {
-        max-height: 38px;
+    .control-button {
+        min-width: 75px;
+        padding: 9px 6px;
+        font-size: 12px;
     }
 }
 </style>
@@ -365,87 +500,148 @@ button.primary {
 <body>
 
 <header>
-    <div class="logo">MONDEL<span> CHESS</span></div>
-    <div id="status">Η σειρά των λευκών</div>
+    <div class="brand">MONDEL <span>CHESS</span></div>
+    <div class="header-status" id="headerStatus">READY TO PLAY</div>
 </header>
 
-<div class="layout">
+<main>
+<section class="game-area">
 
-    <div id="blackClock" class="clock black">
-        <span class="player">♟ BLACK</span>
-        <span id="blackTime" class="time">05:00</span>
+    <div class="player-bar" id="blackBar">
+        <div class="player-info">
+            <div class="avatar black-avatar">♚</div>
+            <div>
+                <div class="player-name">BLACK</div>
+                <div class="player-sub">Παίκτης 2</div>
+            </div>
+        </div>
+        <div id="blackClock" class="clock">05:00</div>
     </div>
 
     <div id="board"></div>
 
-    <div id="whiteClock" class="clock white active">
-        <span class="player">♙ WHITE</span>
-        <span id="whiteTime" class="time">05:00</span>
+    <div class="player-bar" id="whiteBar">
+        <div class="player-info">
+            <div class="avatar white-avatar">♔</div>
+            <div>
+                <div class="player-name">WHITE</div>
+                <div class="player-sub">Παίκτης 1</div>
+            </div>
+        </div>
+        <div id="whiteClock" class="clock active">05:00</div>
     </div>
 
     <div class="controls">
-        <select id="timePreset">
-            <option value="1|0">Bullet 1+0</option>
-            <option value="2|1">Bullet 2+1</option>
-            <option value="3|0">Blitz 3+0</option>
-            <option value="3|2">Blitz 3+2</option>
-            <option value="5|0" selected>Blitz 5+0</option>
-            <option value="5|3">Blitz 5+3</option>
-            <option value="10|0">Rapid 10+0</option>
-            <option value="10|5">Rapid 10+5</option>
-            <option value="15|10">Rapid 15+10</option>
-            <option value="30|0">Classical 30+0</option>
+        <select id="timePreset" title="Χρόνος παρτίδας">
+            <option value="1,0">Bullet 1+0</option>
+            <option value="2,1">Bullet 2+1</option>
+            <option value="3,0">Blitz 3+0</option>
+            <option value="3,2">Blitz 3+2</option>
+            <option value="5,0" selected>Blitz 5+0</option>
+            <option value="5,3">Blitz 5+3</option>
+            <option value="10,0">Rapid 10+0</option>
+            <option value="10,5">Rapid 10+5</option>
+            <option value="15,10">Rapid 15+10</option>
+            <option value="30,0">Classical 30+0</option>
         </select>
 
-        <button class="primary" onclick="newGame()">♟ New Game</button>
-        <button onclick="undoMove()">↶ Undo</button>
-        <button onclick="flipBoard()">⟳ Rotate</button>
+        <button class="control-button primary" id="newGameBtn">＋ New Game</button>
+        <button class="control-button" id="undoBtn">↶ Undo</button>
+        <button class="control-button" id="rotateBtn">⟳ Rotate</button>
     </div>
 
     <div class="settings">
         <label>
-            <input type="checkbox" id="autoRotate" checked>
-            Αυτόματη περιστροφή
+            <input type="checkbox" id="autoRotate">
+            Auto Rotate
         </label>
+
         <label>
-            <input type="checkbox" id="soundEnabled" checked>
-            Ήχοι
+            <input type="checkbox" id="soundToggle" checked>
+            Sound
         </label>
     </div>
 
-    <div id="moves">Οι κινήσεις θα εμφανίζονται εδώ.</div>
-</div>
+    <div class="moves-panel">
+        <div class="moves-title">MOVE HISTORY</div>
+        <div id="moves">Η παρτίδα δεν έχει ξεκινήσει.</div>
+    </div>
 
-<!-- ΤΕΛΟΣ ΠΑΡΤΙΔΑΣ -->
+</section>
+
+<aside class="side-panel">
+    <div class="info-card">
+        <h3>♟ MONDEL CHESS</h3>
+        <p>Ένα απλό και γρήγορο παιχνίδι σκακιού για δύο παίκτες στην ίδια οθόνη.</p>
+    </div>
+
+    <div class="info-card">
+        <h3>GAME STATUS</h3>
+        <p id="gameMessage">Η σειρά των λευκών.</p>
+    </div>
+
+    <div class="info-card">
+        <h3>HOW TO PLAY</h3>
+        <p>
+            1. Πάτησε ένα πιόνι.<br>
+            2. Διάλεξε το τετράγωνο που θέλεις.<br>
+            3. Παίξε εναλλάξ με τον αντίπαλο.<br>
+            4. Κάνε ματ για να κερδίσεις!
+        </p>
+    </div>
+</aside>
+</main>
+
 <div id="endOverlay">
     <div class="banner">
         <h1 id="endTitle">VICTORY!</h1>
-        <div id="endMessage">Μπράβο!</div>
-        <button onclick="newGame()">♟ Νέα παρτίδα</button>
+        <div id="endMessage">Η παρτίδα ολοκληρώθηκε.</div>
+        <button id="restartBannerBtn">ΝΕΑ ΠΑΡΤΙΔΑ</button>
     </div>
 </div>
 
 <script>
+"use strict";
+
 const game = new Chess();
 
 const board = document.getElementById("board");
-const statusText = document.getElementById("status");
-const whiteClock = document.getElementById("whiteClock");
-const blackClock = document.getElementById("blackClock");
-const whiteTimeEl = document.getElementById("whiteTime");
-const blackTimeEl = document.getElementById("blackTime");
+const whiteClockEl = document.getElementById("whiteClock");
+const blackClockEl = document.getElementById("blackClock");
 const movesEl = document.getElementById("moves");
+const gameMessage = document.getElementById("gameMessage");
+const headerStatus = document.getElementById("headerStatus");
+const endOverlay = document.getElementById("endOverlay");
 
-const symbols = {
-    wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
-    bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
+const glyphs = {
+    w: {
+        k: "♔",
+        q: "♕",
+        r: "♖",
+        b: "♗",
+        n: "♘",
+        p: "♙"
+    },
+    b: {
+        k: "♚",
+        q: "♛",
+        r: "♜",
+        b: "♝",
+        n: "♞",
+        p: "♟"
+    }
 };
 
+let orientation = "w";
 let selectedSquare = null;
 let legalMoves = [];
-let orientation = "w";
+let lastMove = null;
+
 let gameEnded = false;
 let clockStarted = false;
+
+let clockInterval = null;
+let lastTick = 0;
 
 let initialMinutes = 5;
 let incrementSeconds = 0;
@@ -455,142 +651,128 @@ let clocks = {
     b: 300
 };
 
-let lastTick = performance.now();
-let clockInterval = null;
+let undoClockSnapshots = [];
 
 let audioContext = null;
 
-// Ενεργοποίηση ήχου μετά από user interaction
-function initAudio() {
-    if (!audioContext) {
-        audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    }
+// --------------------------------------------------
+// AUDIO
+// --------------------------------------------------
 
-    if (audioContext.state === "suspended") {
-        audioContext.resume();
+function initializeAudio() {
+    if (!document.getElementById("soundToggle").checked) return;
+
+    try {
+        if (!audioContext) {
+            audioContext = new (
+                window.AudioContext || window.webkitAudioContext
+            )();
+        }
+
+        if (audioContext.state === "suspended") {
+            audioContext.resume();
+        }
+    } catch (error) {
+        console.warn("Audio unavailable", error);
     }
 }
 
-document.addEventListener("pointerdown", initAudio, { once: true });
+function tone(frequency, duration, volume = 0.12, delay = 0) {
+    if (!document.getElementById("soundToggle").checked) return;
 
-function playTone(freq, duration, type = "sine", volume = 0.12, delay = 0) {
-    if (!document.getElementById("soundEnabled").checked) return;
+    initializeAudio();
 
-    initAudio();
+    if (!audioContext) return;
 
-    const ctx = audioContext;
-    const oscillator = ctx.createOscillator();
-    const gain = ctx.createGain();
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
 
-    oscillator.type = type;
-    oscillator.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+    oscillator.type = "sine";
+    oscillator.frequency.value = frequency;
 
-    gain.gain.setValueAtTime(0.001, ctx.currentTime + delay);
-    gain.gain.exponentialRampToValueAtTime(volume, ctx.currentTime + delay + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+    gain.gain.setValueAtTime(0.001, audioContext.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(
+        volume,
+        audioContext.currentTime + delay + 0.015
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        audioContext.currentTime + delay + duration
+    );
 
     oscillator.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(audioContext.destination);
 
-    oscillator.start(ctx.currentTime + delay);
-    oscillator.stop(ctx.currentTime + delay + duration + 0.05);
+    oscillator.start(audioContext.currentTime + delay);
+    oscillator.stop(audioContext.currentTime + delay + duration + 0.03);
 }
 
-// Ήχος κίνησης
-function moveSound(capture = false) {
+function playMoveSound(capture) {
     if (capture) {
-        playTone(420, 0.12, "triangle", 0.14);
-        playTone(220, 0.16, "triangle", 0.10, 0.04);
+        tone(360, 0.12, 0.14);
+        tone(220, 0.16, 0.11, 0.05);
     } else {
-        playTone(620, 0.07, "sine", 0.10);
+        tone(560, 0.075, 0.10);
     }
 }
 
-// Εντυπωσιακός ήχος νίκης
-function victorySound() {
-    if (!document.getElementById("soundEnabled").checked) return;
+function playCheckSound() {
+    tone(740, 0.12, 0.13);
+    tone(500, 0.16, 0.11, 0.10);
+}
 
-    initAudio();
-
+function playVictorySound() {
     const notes = [523, 659, 784, 1046, 784, 1046, 1318];
 
-    notes.forEach((note, i) => {
-        playTone(note, 0.35, "triangle", 0.13, i * 0.13);
+    notes.forEach((note, index) => {
+        tone(note, 0.28, 0.12, index * 0.14);
     });
-
-    playTone(1568, 0.8, "sine", 0.12, 0.95);
 }
 
-// Ήχος ισοπαλίας
-function drawSound() {
-    playTone(440, 0.3, "sine", 0.1);
-    playTone(349, 0.4, "sine", 0.1, 0.25);
+function playDrawSound() {
+    tone(440, 0.25, 0.10);
+    tone(349, 0.30, 0.10, 0.25);
 }
 
-// Μετατροπή χρόνου σε MM:SS
-function formatTime(seconds) {
-    seconds = Math.max(0, Math.ceil(seconds));
+// --------------------------------------------------
+// BOARD RENDER
+// --------------------------------------------------
 
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-
-    return String(mins).padStart(2, "0") + ":" +
-           String(secs).padStart(2, "0");
-}
-
-function updateClocks() {
-    whiteTimeEl.textContent = formatTime(clocks.w);
-    blackTimeEl.textContent = formatTime(clocks.b);
-
-    whiteClock.classList.toggle(
-        "active",
-        !gameEnded && clockStarted && game.turn() === "w"
-    );
-
-    blackClock.classList.toggle(
-        "active",
-        !gameEnded && clockStarted && game.turn() === "b"
-    );
-}
-
-// Σταθερή τοποθέτηση ρολογιών ανά χρώμα
-function updateClockPositions() {
-    if (orientation === "w") {
-        board.after(whiteClock);
-        board.before(blackClock);
-    } else {
-        board.after(blackClock);
-        board.before(whiteClock);
-    }
-}
-
-// Δημιουργία σκακιέρας
 function renderBoard() {
     board.innerHTML = "";
 
     const position = game.board();
 
-    for (let row = 0; row < 8; row++) {
-        for (let col = 0; col < 8; col++) {
+    for (let screenRow = 0; screenRow < 8; screenRow++) {
+        for (let screenCol = 0; screenCol < 8; screenCol++) {
 
-            let rank, file;
+            let row;
+            let col;
 
             if (orientation === "w") {
-                rank = 7 - row;
-                file = col;
+                row = screenRow;
+                col = screenCol;
             } else {
-                rank = row;
-                file = 7 - col;
+                row = 7 - screenRow;
+                col = 7 - screenCol;
             }
 
+            const rank = 7 - row;
+            const file = col;
+
             const squareName =
-                "abcdefgh"[file] + (rank + 1);
+                "abcdefgh"[file] + String(rank + 1);
 
             const piece = position[rank][file];
 
             const square = document.createElement("div");
-            square.className = "square " +
-                ((row + col) % 2 === 0 ? "light" : "dark");
+
+            square.className =
+                "square " +
+                ((screenRow + screenCol) % 2 === 0
+                    ? "light"
+                    : "dark");
 
             square.dataset.square = squareName;
 
@@ -598,100 +780,179 @@ function renderBoard() {
                 square.classList.add("selected");
             }
 
-            if (legalMoves.some(m => m.to === squareName)) {
-                const hasCapture = legalMoves.some(
-                    m => m.to === squareName && m.captured
+            if (
+                lastMove &&
+                (lastMove.from === squareName ||
+                 lastMove.to === squareName)
+            ) {
+                square.classList.add("last-move");
+            }
+
+            if (piece && piece.type === "k" &&
+                piece.color === game.turn() &&
+                game.in_check()) {
+                square.classList.add("check");
+            }
+
+            const movesToSquare = legalMoves.filter(
+                move => move.to === squareName
+            );
+
+            if (movesToSquare.length) {
+                const capture = movesToSquare.some(
+                    move => move.captured
                 );
 
-                square.classList.add(hasCapture ? "capture" : "legal");
+                square.classList.add(
+                    capture ? "capture" : "legal"
+                );
             }
 
             if (piece) {
-                const pieceEl = document.createElement("div");
+                const pieceElement = document.createElement("div");
 
-                pieceEl.className = "piece " +
-                    (piece.color === "w" ? "white-piece" : "black-piece");
+                pieceElement.className =
+                    "piece " +
+                    (piece.color === "w"
+                        ? "white-piece"
+                        : "black-piece");
 
-                pieceEl.textContent = symbols[piece.color + piece.type];
+                pieceElement.textContent =
+                    glyphs[piece.color][piece.type];
 
-                pieceEl.draggable = true;
+                pieceElement.draggable = true;
 
-                pieceEl.addEventListener("dragstart", (event) => {
-                    if (gameEnded || piece.color !== game.turn()) {
+                pieceElement.addEventListener("dragstart", event => {
+                    if (
+                        gameEnded ||
+                        piece.color !== game.turn()
+                    ) {
                         event.preventDefault();
                         return;
                     }
 
-                    selectedSquare = squareName;
-                    legalMoves = game.moves({
-                        square: squareName,
-                        verbose: true
-                    });
+                    selectSquare(squareName);
 
-                    event.dataTransfer.setData("text/plain", squareName);
+                    event.dataTransfer.setData(
+                        "text/plain",
+                        squareName
+                    );
                 });
 
-                square.appendChild(pieceEl);
+                square.appendChild(pieceElement);
             }
 
-            square.addEventListener("click", () => handleSquareClick(squareName));
+            // Coordinates
+            if (screenCol === 0) {
+                const rankLabel = document.createElement("span");
+                rankLabel.className = "coordinates coord-rank";
+                rankLabel.textContent = String(rank + 1);
+                square.appendChild(rankLabel);
+            }
 
-            square.addEventListener("dragover", (event) => {
+            if (screenRow === 7) {
+                const fileLabel = document.createElement("span");
+                fileLabel.className = "coordinates coord-file";
+                fileLabel.textContent = "abcdefgh"[file];
+                square.appendChild(fileLabel);
+            }
+
+            square.addEventListener("click", () => {
+                handleSquareClick(squareName);
+            });
+
+            square.addEventListener("dragover", event => {
                 event.preventDefault();
             });
 
-            square.addEventListener("drop", (event) => {
+            square.addEventListener("drop", event => {
                 event.preventDefault();
 
                 const from = event.dataTransfer.getData("text/plain");
-                const to = squareName;
 
-                if (from && to) {
-                    tryMove(from, to);
+                if (from) {
+                    attemptMove(from, squareName);
                 }
             });
 
             board.appendChild(square);
         }
     }
+}
 
-    updateClockPositions();
+function selectSquare(squareName) {
+    const piece = game.get(squareName);
+
+    if (!piece || piece.color !== game.turn()) {
+        return false;
+    }
+
+    selectedSquare = squareName;
+
+    legalMoves = game.moves({
+        square: squareName,
+        verbose: true
+    });
+
+    renderBoard();
+
+    return true;
 }
 
 function handleSquareClick(squareName) {
     if (gameEnded) return;
 
-    const piece = game.get(squareName);
+    const clickedPiece = game.get(squareName);
 
-    if (selectedSquare) {
-        if (selectedSquare === squareName) {
-            selectedSquare = null;
-            legalMoves = [];
-            renderBoard();
-            return;
-        }
-
-        const success = tryMove(selectedSquare, squareName);
-
-        if (success) return;
+    if (!selectedSquare) {
+        selectSquare(squareName);
+        return;
     }
 
-    if (piece && piece.color === game.turn()) {
-        selectedSquare = squareName;
-
-        legalMoves = game.moves({
-            square: squareName,
-            verbose: true
-        });
-
+    if (selectedSquare === squareName) {
+        selectedSquare = null;
+        legalMoves = [];
         renderBoard();
+        return;
     }
+
+    const isLegalDestination = legalMoves.some(
+        move => move.to === squareName
+    );
+
+    if (isLegalDestination) {
+        attemptMove(selectedSquare, squareName);
+        return;
+    }
+
+    if (
+        clickedPiece &&
+        clickedPiece.color === game.turn()
+    ) {
+        selectSquare(squareName);
+        return;
+    }
+
+    selectedSquare = null;
+    legalMoves = [];
+    renderBoard();
 }
 
-function tryMove(from, to) {
+// --------------------------------------------------
+// MOVE SYSTEM
+// --------------------------------------------------
+
+function attemptMove(from, to) {
     if (gameEnded) return false;
 
     const mover = game.turn();
+
+    // Snapshot clock values for Undo.
+    undoClockSnapshots.push({
+        w: clocks.w,
+        b: clocks.b,
+        started: clockStarted
+    });
 
     let move;
 
@@ -701,28 +962,40 @@ function tryMove(from, to) {
             to: to,
             promotion: "q"
         });
-    } catch (e) {
+    } catch (error) {
         move = null;
     }
 
     if (!move) {
+        undoClockSnapshots.pop();
         return false;
     }
 
-    // Το ρολόι ξεκινά μόνο μετά την πρώτη έγκυρη κίνηση.
+    // Start clock on first actual legal move.
     if (!clockStarted) {
         clockStarted = true;
         lastTick = performance.now();
-        startClock();
+
+        clearInterval(clockInterval);
+
+        clockInterval = setInterval(tickClock, 100);
     }
 
-    // Προσθήκη increment στον παίκτη που έπαιξε
+    // Increment goes to the player who just moved.
     clocks[mover] += incrementSeconds;
+
+    lastMove = {
+        from: move.from,
+        to: move.to
+    };
 
     selectedSquare = null;
     legalMoves = [];
 
-    moveSound(!!move.captured);
+    // Reset tick timestamp after changing turns.
+    lastTick = performance.now();
+
+    playMoveSound(!!move.captured);
 
     if (document.getElementById("autoRotate").checked) {
         orientation = game.turn();
@@ -730,8 +1003,12 @@ function tryMove(from, to) {
 
     renderBoard();
     updateClocks();
-    updateStatus();
-    updateMoves();
+    updateMoveHistory();
+    updateGameStatus();
+
+    if (game.in_check() && !game.game_over()) {
+        playCheckSound();
+    }
 
     if (game.game_over()) {
         finishGame();
@@ -740,48 +1017,132 @@ function tryMove(from, to) {
     return true;
 }
 
-function updateStatus() {
-    if (gameEnded) return;
+// --------------------------------------------------
+// CLOCKS
+// --------------------------------------------------
 
-    if (game.in_check()) {
-        statusText.textContent =
-            game.turn() === "w"
-            ? "⚠ Σειρά λευκών — CHECK!"
-            : "⚠ Σειρά μαύρων — CHECK!";
-    } else {
-        statusText.textContent =
-            game.turn() === "w"
-            ? "Σειρά των λευκών"
-            : "Σειρά των μαύρων";
+function formatTime(seconds) {
+    seconds = Math.max(0, Math.ceil(seconds));
+
+    const minutes = Math.floor(seconds / 60);
+    const remainder = seconds % 60;
+
+    return (
+        String(minutes).padStart(2, "0") +
+        ":" +
+        String(remainder).padStart(2, "0")
+    );
+}
+
+function updateClocks() {
+    whiteClockEl.textContent = formatTime(clocks.w);
+    blackClockEl.textContent = formatTime(clocks.b);
+
+    whiteClockEl.classList.toggle(
+        "active",
+        !gameEnded &&
+        clockStarted &&
+        game.turn() === "w"
+    );
+
+    blackClockEl.classList.toggle(
+        "active",
+        !gameEnded &&
+        clockStarted &&
+        game.turn() === "b"
+    );
+
+    // Before the first move, White's clock is ready.
+    if (!clockStarted && !gameEnded) {
+        whiteClockEl.classList.add("active");
+        blackClockEl.classList.remove("active");
     }
 }
 
-function updateMoves() {
-    const history = game.history();
+function tickClock() {
+    if (gameEnded || !clockStarted) return;
 
-    if (history.length === 0) {
-        movesEl.textContent = "Οι κινήσεις θα εμφανίζονται εδώ.";
+    const now = performance.now();
+    const elapsed = (now - lastTick) / 1000;
+
+    lastTick = now;
+
+    const activePlayer = game.turn();
+
+    clocks[activePlayer] -= elapsed;
+
+    if (clocks[activePlayer] <= 0) {
+        clocks[activePlayer] = 0;
+
+        const winner =
+            activePlayer === "w" ? "BLACK" : "WHITE";
+
+        finishGame(
+            winner + " wins on time!",
+            true
+        );
+
         return;
     }
 
-    let text = "";
+    updateClocks();
+}
 
-    for (let i = 0; i < history.length; i += 2) {
-        text += (i / 2 + 1) + ". " + history[i];
+// --------------------------------------------------
+// STATUS / HISTORY
+// --------------------------------------------------
 
-        if (history[i + 1]) {
-            text += " " + history[i + 1];
-        }
+function updateGameStatus() {
+    if (gameEnded) return;
 
-        text += "   ";
+    let message;
+
+    if (game.in_check()) {
+        message =
+            game.turn() === "w"
+                ? "⚠ CHECK — σειρά λευκών"
+                : "⚠ CHECK — σειρά μαύρων";
+    } else {
+        message =
+            game.turn() === "w"
+                ? "Σειρά των λευκών."
+                : "Σειρά των μαύρων.";
     }
 
-    movesEl.textContent = text;
+    gameMessage.textContent = message;
+    headerStatus.textContent =
+        game.turn() === "w" ? "WHITE TO MOVE" : "BLACK TO MOVE";
+}
+
+function updateMoveHistory() {
+    const history = game.history();
+
+    if (history.length === 0) {
+        movesEl.textContent = "Η παρτίδα δεν έχει ξεκινήσει.";
+        return;
+    }
+
+    let result = "";
+
+    for (let i = 0; i < history.length; i += 2) {
+        result += (i / 2 + 1) + ". " + history[i];
+
+        if (history[i + 1]) {
+            result += " " + history[i + 1];
+        }
+
+        result += "   ";
+    }
+
+    movesEl.textContent = result;
     movesEl.scrollTop = movesEl.scrollHeight;
 }
 
-// Τέλος παρτίδας
-function finishGame(message = null) {
+// --------------------------------------------------
+// GAME END
+// --------------------------------------------------
+
+function finishGame(message = null, timeout = false) {
     if (gameEnded) return;
 
     gameEnded = true;
@@ -789,104 +1150,84 @@ function finishGame(message = null) {
     clearInterval(clockInterval);
 
     let title = "GAME OVER";
-    let messageText = "Η παρτίδα τελείωσε.";
-    let isVictory = false;
+    let description = "Η παρτίδα ολοκληρώθηκε.";
+    let victory = false;
 
-    if (message) {
+    if (timeout) {
         title = "TIME OUT!";
-        messageText = message;
-        isVictory = true;
+        description = message;
+        victory = true;
     } else if (game.in_checkmate()) {
         const winner = game.turn() === "w" ? "BLACK" : "WHITE";
 
         title = winner + " WINS!";
-        messageText = "♚ CHECKMATE — Ματ!";
-        isVictory = true;
+        description = "♚ CHECKMATE — ΜΑΤ!";
+        victory = true;
     } else if (game.in_draw()) {
         title = "DRAW!";
-        messageText = "🤝 Ισοπαλία!";
+        description = "🤝 Ισοπαλία!";
     }
 
     document.getElementById("endTitle").textContent = title;
-    document.getElementById("endMessage").textContent = messageText;
 
-    document.getElementById("endOverlay").classList.add("show");
+    document.getElementById("endMessage").textContent =
+        description;
+
+    endOverlay.classList.add("show");
 
     createConfetti();
 
-    if (isVictory) {
-        victorySound();
+    if (victory) {
+        playVictorySound();
     } else {
-        drawSound();
+        playDrawSound();
     }
 
-    statusText.textContent = "🏁 Η παρτίδα ολοκληρώθηκε!";
+    gameMessage.textContent = "Η παρτίδα ολοκληρώθηκε.";
+    headerStatus.textContent = "GAME OVER";
+
+    updateClocks();
 }
 
 function createConfetti() {
-    const overlay = document.getElementById("endOverlay");
+    endOverlay.querySelectorAll(".confetti").forEach(
+        element => element.remove()
+    );
 
-    overlay.querySelectorAll(".confetti").forEach(el => el.remove());
-
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 80; i++) {
         const piece = document.createElement("div");
 
         piece.className = "confetti";
 
         piece.style.left = Math.random() * 100 + "%";
-        piece.style.animationDelay = Math.random() * 2 + "s";
-        piece.style.background = [
-            "#8cff9b",
+        piece.style.animationDelay = Math.random() * 1.7 + "s";
+
+        const colors = [
+            "#8df5a3",
             "#ffdc5e",
             "#bba2ff",
             "#ff6d8b",
             "#ffffff"
-        ][Math.floor(Math.random() * 5)];
+        ];
 
-        piece.style.transform =
-            "rotate(" + Math.random() * 360 + "deg)";
+        piece.style.background =
+            colors[Math.floor(Math.random() * colors.length)];
 
-        overlay.appendChild(piece);
+        endOverlay.appendChild(piece);
     }
 }
 
-// Ρολόι
-function tick() {
-    if (gameEnded) return;
+// --------------------------------------------------
+// BUTTONS
+// --------------------------------------------------
 
-    const now = performance.now();
-    const elapsed = (now - lastTick) / 1000;
-
-    lastTick = now;
-
-    const currentPlayer = game.turn();
-
-    clocks[currentPlayer] -= elapsed;
-
-    if (clocks[currentPlayer] <= 0) {
-        clocks[currentPlayer] = 0;
-
-        const winner = currentPlayer === "w" ? "BLACK" : "WHITE";
-
-        finishGame(winner + " κερδίζει με χρόνο!");
-    }
-
-    updateClocks();
-}
-
-function startClock() {
-    clearInterval(clockInterval);
-
-    lastTick = performance.now();
-
-    clockInterval = setInterval(tick, 100);
-}
-
-// Νέα παρτίδα
-function newGame() {
+function startNewGame() {
     game.reset();
 
-    const preset = document.getElementById("timePreset").value.split("|");
+    clearInterval(clockInterval);
+
+    const preset =
+        document.getElementById("timePreset").value.split(",");
 
     initialMinutes = Number(preset[0]);
     incrementSeconds = Number(preset[1]);
@@ -894,64 +1235,136 @@ function newGame() {
     clocks.w = initialMinutes * 60;
     clocks.b = initialMinutes * 60;
 
-    orientation = "w";
+    clockStarted = false;
+    gameEnded = false;
+
     selectedSquare = null;
     legalMoves = [];
-    gameEnded = false;
-    clockStarted = false;
+    lastMove = null;
 
-    document.getElementById("endOverlay").classList.remove("show");
+    undoClockSnapshots = [];
+
+    orientation = "w";
+
+    endOverlay.classList.remove("show");
 
     renderBoard();
     updateClocks();
-    updateStatus();
-    updateMoves();
+    updateMoveHistory();
+    updateGameStatus();
+
+    headerStatus.textContent = "READY TO PLAY";
+}
+
+function undoMove() {
+    if (game.history().length === 0) return;
 
     clearInterval(clockInterval);
-}
 
-// Αναίρεση κίνησης
-function undoMove() {
-    if (gameEnded) {
-        document.getElementById("endOverlay").classList.remove("show");
-        gameEnded = false;
+    const undoneMove = game.undo();
+
+    if (!undoneMove) return;
+
+    const snapshot = undoClockSnapshots.pop();
+
+    if (snapshot) {
+        clocks.w = snapshot.w;
+        clocks.b = snapshot.b;
+        clockStarted = snapshot.started;
     }
 
-    const undone = game.undo();
+    gameEnded = false;
 
-    if (!undone) return;
-
-    if (game.history().length === 0) clockStarted = false;
+    endOverlay.classList.remove("show");
 
     selectedSquare = null;
     legalMoves = [];
 
-    // Αναφορά χρόνου σε αρχικό preset για απλή αναίρεση
-    clocks.w = initialMinutes * 60;
-    clocks.b = initialMinutes * 60;
+    const history = game.history();
 
-    orientation = document.getElementById("autoRotate").checked
-        ? game.turn()
-        : orientation;
+    if (history.length > 0) {
+        const previousMove = game.undo();
+
+        if (previousMove) {
+            lastMove = {
+                from: previousMove.from,
+                to: previousMove.to
+            };
+
+            game.move(previousMove);
+        }
+    } else {
+        lastMove = null;
+    }
+
+    orientation =
+        document.getElementById("autoRotate").checked
+            ? game.turn()
+            : orientation;
 
     renderBoard();
     updateClocks();
-    updateStatus();
-    updateMoves();
+    updateMoveHistory();
+    updateGameStatus();
 
-    if (clockStarted) startClock();
-    else clearInterval(clockInterval);
+    if (clockStarted) {
+        lastTick = performance.now();
+
+        clockInterval = setInterval(tickClock, 100);
+    }
+
+    headerStatus.textContent = "MOVE UNDONE";
 }
 
-// Χειροκίνητη περιστροφή
-function flipBoard() {
+function rotateBoard() {
     orientation = orientation === "w" ? "b" : "w";
 
     renderBoard();
 }
 
-// Εκκίνηση
-newGame();
+// --------------------------------------------------
+// EVENT LISTENERS
+// --------------------------------------------------
+
+document.getElementById("newGameBtn").addEventListener(
+    "click",
+    startNewGame
+);
+
+document.getElementById("undoBtn").addEventListener(
+    "click",
+    undoMove
+);
+
+document.getElementById("rotateBtn").addEventListener(
+    "click",
+    rotateBoard
+);
+
+document.getElementById("restartBannerBtn").addEventListener(
+    "click",
+    startNewGame
+);
+
+document.getElementById("timePreset").addEventListener(
+    "change",
+    startNewGame
+);
+
+document.getElementById("soundToggle").addEventListener(
+    "change",
+    initializeAudio
+);
+
+document.addEventListener("pointerdown", initializeAudio, {
+    once: true
+});
+
+// --------------------------------------------------
+// INITIALIZATION
+// --------------------------------------------------
+
+startNewGame();
 </script>
 
 </body>
