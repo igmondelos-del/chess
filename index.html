@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="el">
 <head>
@@ -114,6 +113,7 @@ header {
 #board {
     width: min(94vw, 560px, calc(100dvh - 245px));
     aspect-ratio: 1;
+    container-type: inline-size;
     display: grid;
     grid-template-columns: repeat(8, 1fr);
     grid-template-rows: repeat(8, 1fr);
@@ -132,6 +132,7 @@ header {
     justify-content: center;
     aspect-ratio: 1;
     cursor: pointer;
+    touch-action: manipulation;
 }
 
 .light {
@@ -165,7 +166,7 @@ header {
 
 .piece {
     font-family: "Segoe UI Symbol", "Arial Unicode MS", serif;
-    font-size: clamp(26px, 7.3vw, 58px);
+    font-size: clamp(22px, 8.2cqi, 58px);
     line-height: 1;
     z-index: 1;
     cursor: grab;
@@ -444,6 +445,7 @@ let selectedSquare = null;
 let legalMoves = [];
 let orientation = "w";
 let gameEnded = false;
+let clockStarted = false;
 
 let initialMinutes = 5;
 let incrementSeconds = 0;
@@ -542,12 +544,12 @@ function updateClocks() {
 
     whiteClock.classList.toggle(
         "active",
-        !gameEnded && game.turn() === "w"
+        !gameEnded && clockStarted && game.turn() === "w"
     );
 
     blackClock.classList.toggle(
         "active",
-        !gameEnded && game.turn() === "b"
+        !gameEnded && clockStarted && game.turn() === "b"
     );
 }
 
@@ -705,6 +707,13 @@ function tryMove(from, to) {
 
     if (!move) {
         return false;
+    }
+
+    // Το ρολόι ξεκινά μόνο μετά την πρώτη έγκυρη κίνηση.
+    if (!clockStarted) {
+        clockStarted = true;
+        lastTick = performance.now();
+        startClock();
     }
 
     // Προσθήκη increment στον παίκτη που έπαιξε
@@ -889,6 +898,7 @@ function newGame() {
     selectedSquare = null;
     legalMoves = [];
     gameEnded = false;
+    clockStarted = false;
 
     document.getElementById("endOverlay").classList.remove("show");
 
@@ -897,7 +907,7 @@ function newGame() {
     updateStatus();
     updateMoves();
 
-    startClock();
+    clearInterval(clockInterval);
 }
 
 // Αναίρεση κίνησης
@@ -910,6 +920,8 @@ function undoMove() {
     const undone = game.undo();
 
     if (!undone) return;
+
+    if (game.history().length === 0) clockStarted = false;
 
     selectedSquare = null;
     legalMoves = [];
@@ -927,7 +939,8 @@ function undoMove() {
     updateStatus();
     updateMoves();
 
-    startClock();
+    if (clockStarted) startClock();
+    else clearInterval(clockInterval);
 }
 
 // Χειροκίνητη περιστροφή
