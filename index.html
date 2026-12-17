@@ -641,29 +641,30 @@ footer {
       </div>
 
       <div class="setting-row">
-        <label for="depthSelect">Βάθος Stockfish</label>
-        <select id="depthSelect">
-          <option value="8">8 — Γρήγορο</option>
-          <option value="10">10</option>
-          <option value="12" selected>12 — Κανονικό</option>
-          <option value="14">14 — Ισχυρό</option>
-          <option value="16">16 — Αργότερο</option>
+        <label for="eloSelect">Δύναμη Stockfish (ELO)</label>
+        <select id="eloSelect">
+          <option value="600">600 — Πολύ εύκολο</option>
+          <option value="800">800 — Εύκολο</option>
+          <option value="1000">1000 — Προσιτό</option>
+          <option value="1200" selected>1200 — Κανονικό</option>
+          <option value="1400">1400 — Μέτριο</option>
+          <option value="1600">1600 — Δυνατό</option>
+          <option value="1800">1800 — Πολύ δυνατό</option>
+          <option value="2000">2000 — Προχωρημένο</option>
+          <option value="2200">2200 — Expert</option>
+          <option value="2400">2400 — Master</option>
+          <option value="2800">2800 — Grandmaster</option>
         </select>
+      </div>
+
+      <div class="analysis-note" style="margin-top:8px">
+        Η επιλογή ELO ρυθμίζει τη δύναμη του αντιπάλου και εφαρμόζεται στην επόμενη κίνησή του.
+        Οι χαμηλές τιμές είναι προσεγγιστικές, επειδή το Stockfish βαθμονομεί την επιλογή UCI_Elo από τα 1320 ELO και πάνω.
       </div>
 
       <div class="setting-row">
         <label for="autoRotate">Αυτόματη περιστροφή</label>
         <input type="checkbox" id="autoRotate" checked>
-      </div>
-
-      <div class="setting-row">
-        <label for="difficulty">Δυσκολία υπολογιστή</label>
-        <select id="difficulty">
-          <option value="5">Εύκολη</option>
-          <option value="10" selected>Κανονική</option>
-          <option value="15">Δύσκολη</option>
-          <option value="20">Μέγιστη</option>
-        </select>
       </div>
     </div>
   </section>
@@ -804,6 +805,9 @@ const CLASSIFICATIONS = {
   book:      { symbol:"▤", name:"Book",       css:"b-book" }
 };
 
+// Fixed depth for position analysis. Opponent playing strength is set separately via ELO.
+const ANALYSIS_DEPTH = 12;
+
 /* -------------------------------------------------------
    STOCKFISH
 ------------------------------------------------------- */
@@ -888,7 +892,7 @@ function handleEngineLine(line) {
   }
 }
 
-function engineSearch(fen, depth) {
+function engineSearch(fen, depth = ANALYSIS_DEPTH, strengthElo = null) {
   if (!engineReady || engineFailed || !worker) {
     return Promise.reject(new Error(
       "Το Stockfish δεν είναι έτοιμο. Κατάσταση: " + $("engineStatus").textContent
@@ -925,6 +929,25 @@ function engineSearch(fen, depth) {
     }, 45000);
 
     try {
+      // For analysis/hints use full engine strength. For the computer's move,
+      // apply the selected ELO before starting the search.
+      if (strengthElo === null || !Number.isFinite(Number(strengthElo))) {
+        worker.postMessage("setoption name UCI_LimitStrength value false");
+        worker.postMessage("setoption name Skill Level value 20");
+      } else {
+        const elo = Number(strengthElo);
+        if (elo >= 1320) {
+          worker.postMessage("setoption name UCI_LimitStrength value true");
+          worker.postMessage("setoption name UCI_Elo value " + Math.max(1320, Math.min(3190, elo)));
+        } else {
+          // Stockfish's calibrated UCI_Elo range starts at 1320.
+          // Below that, use Skill Level as an intentionally weaker approximation.
+          const skillLevel = elo <= 600 ? 0 : elo <= 800 ? 1 : elo <= 1000 ? 2 : 4;
+          worker.postMessage("setoption name UCI_LimitStrength value false");
+          worker.postMessage("setoption name Skill Level value " + skillLevel);
+        }
+      }
+
       worker.postMessage("position fen " + fen);
       worker.postMessage("go depth " + depth);
     } catch (error) {
@@ -963,9 +986,8 @@ function renderBoard() {
 
   const position = game.board();
 
-  // Οι αξιολογήσεις ανήκουν στο τετράγωνο προορισμού της κίνησης,
-  // όχι στο κομμάτι. Έτσι το badge μένει ορατό ακόμη κι όταν το
-  // κομμάτι μετακινηθεί αργότερα από αυτό το τετράγωνο.
+  // Η σημειογραφία και η αξιολόγηση εμφανίζονται μόνο όσο το ίδιο
+  // κομμάτι παραμένει στο τετράγωνο προορισμού της συγκεκριμένης κίνησης.
   const moveByDestination = new Map();
   for (const record of moveRecords) {
     if (record && record.to) moveByDestination.set(record.to, record);
@@ -1049,10 +1071,16 @@ function renderBoard() {
         square.appendChild(pieceEl);
       }
 
-      // Το marker διαβάζεται από το ιστορικό με βάση το τετράγωνο,
-      // ποτέ από το piece που βρίσκεται αυτή τη στιγμή εκεί.
+      // Το SAN (π.χ. e5) και το badge (!!, !, ??) φαίνονται μόνο
+      // όσο το ίδιο κομμάτι που έκανε την κίνηση βρίσκεται ακόμη εδώ.
+      // Μόλις φύγει, τα σημάδια εξαφανίζονται από το τετράγωνο.
       const squareMove = moveByDestination.get(squareName);
-      if (squareMove) {
+      const samePieceStillHere = Boolean(
+        piece && squareMove &&
+        squareMove.color === piece.color &&
+        squareMove.piece === piece.type
+      );
+      if (samePieceStillHere) {
         if (squareMove.classification && CLASSIFICATIONS[squareMove.classification]) {
           const info = CLASSIFICATIONS[squareMove.classification];
           const badge = document.createElement("span");
@@ -1213,6 +1241,7 @@ async function makeMove(from, to, promotion) {
     from:move.from,
     to:move.to,
     color:mover,
+    piece:move.promotion || move.piece,
     classification:null,
     evaluation:null,
     fen:game.fen()
@@ -1235,7 +1264,7 @@ async function makeMove(from, to, promotion) {
   try {
     const result = await engineSearch(
       game.fen(),
-      Number($("depthSelect").value)
+      ANALYSIS_DEPTH
     );
 
     if (token !== analysisToken) return;
@@ -1253,7 +1282,7 @@ async function makeMove(from, to, promotion) {
     renderBoard();
 
     $("statusBox").textContent =
-      "Ανάλυση ολοκληρώθηκε · βάθος " + result.depth + ".";
+      "Η ανάλυση της κίνησης ολοκληρώθηκε.";
 
   } catch (error) {
     console.error("STOCKFISH ANALYSIS ERROR:", error);
@@ -1334,7 +1363,8 @@ async function engineMove() {
   try {
     const result = await engineSearch(
       game.fen(),
-      Number($("difficulty").value)
+      ANALYSIS_DEPTH,
+      Number($("eloSelect").value)
     );
 
     if (gameOver) return;
@@ -1365,6 +1395,7 @@ async function engineMove() {
       from:move.from,
       to:move.to,
       color:mover,
+    piece:move.promotion || move.piece,
       classification:null,
       evaluation:null,
       fen:game.fen()
@@ -1383,7 +1414,7 @@ async function engineMove() {
 
     const after = await engineSearch(
       game.fen(),
-      Number($("depthSelect").value)
+      ANALYSIS_DEPTH
     );
 
     positionEval = scoreToWhite(after, game.fen());
@@ -1666,7 +1697,7 @@ function newGame() {
     worker.postMessage("ucinewgame");
     worker.postMessage("isready");
 
-    engineSearch(game.fen(),Number($("depthSelect").value))
+    engineSearch(game.fen(),ANALYSIS_DEPTH)
       .then(result => {
         positionEval = scoreToWhite(result,game.fen());
         updateEvaluation(positionEval);
@@ -1726,7 +1757,7 @@ function undoMove() {
   renderMoves();
   updateGameInfo();
 
-  engineSearch(game.fen(),Number($("depthSelect").value))
+  engineSearch(game.fen(),ANALYSIS_DEPTH)
     .then(result => {
       positionEval = scoreToWhite(result,game.fen());
       updateEvaluation(positionEval);
@@ -1747,7 +1778,7 @@ async function getHint() {
   try {
     const result = await engineSearch(
       game.fen(),
-      Number($("depthSelect").value)
+      ANALYSIS_DEPTH
     );
 
     if (!result.bestmove || result.bestmove === "(none)") return;
@@ -1909,6 +1940,11 @@ $("engineMode").addEventListener("click",() => {
 });
 
 $("timeControl").addEventListener("change",newGame);
+$("eloSelect").addEventListener("change",() => {
+  const elo = Number($("eloSelect").value);
+  $("statusBox").textContent =
+    "Η δύναμη του Stockfish ορίστηκε σε περίπου " + elo + " ELO. Θα εφαρμοστεί στην επόμενη κίνηση του υπολογιστή.";
+});
 $("copyPgnBtn").addEventListener("click",copyPGN);
 $("downloadPgnBtn").addEventListener("click",downloadPGN);
 
