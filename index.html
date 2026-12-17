@@ -729,7 +729,7 @@ footer {
   </section>
 
   <div class="status" id="statusBox">
-    Πάτησε «Νέα παρτίδα» για να ξεκινήσεις. Οι 6 ήχοι ενεργοποιούνται ανάλογα με την κίνηση.
+    Φόρτωσε το Stockfish και πάτησε «Νέα παρτίδα». Το χρονόμετρο ξεκινά μόνο με την πρώτη κίνηση.
   </div>
 
   <div class="controls" style="margin-top:0">
@@ -962,6 +962,15 @@ function renderBoard() {
   boardEl.innerHTML = "";
 
   const position = game.board();
+
+  // Οι αξιολογήσεις ανήκουν στο τετράγωνο προορισμού της κίνησης,
+  // όχι στο κομμάτι. Έτσι το badge μένει ορατό ακόμη κι όταν το
+  // κομμάτι μετακινηθεί αργότερα από αυτό το τετράγωνο.
+  const moveByDestination = new Map();
+  for (const record of moveRecords) {
+    if (record && record.to) moveByDestination.set(record.to, record);
+  }
+
   const files = orientation === "w"
     ? ["a","b","c","d","e","f","g","h"]
     : ["h","g","f","e","d","c","b","a"];
@@ -1040,19 +1049,23 @@ function renderBoard() {
         square.appendChild(pieceEl);
       }
 
-      // Latest evaluated move that landed on this square.
-      const squareMove = [...moveRecords].reverse().find(m => m.to === squareName);
+      // Το marker διαβάζεται από το ιστορικό με βάση το τετράγωνο,
+      // ποτέ από το piece που βρίσκεται αυτή τη στιγμή εκεί.
+      const squareMove = moveByDestination.get(squareName);
       if (squareMove) {
         if (squareMove.classification && CLASSIFICATIONS[squareMove.classification]) {
           const info = CLASSIFICATIONS[squareMove.classification];
           const badge = document.createElement("span");
           badge.className = "board-move-badge badge " + info.css;
+          badge.dataset.moveSan = squareMove.san;
+          badge.dataset.moveDestination = squareName;
           badge.textContent = info.symbol;
-          badge.title = info.name + " · " + squareMove.san;
+          badge.title = info.name + " · " + squareMove.san + " · " + squareName;
           square.appendChild(badge);
         }
         const notation = document.createElement("span");
         notation.className = "board-move-notation";
+        notation.dataset.moveSan = squareMove.san;
         notation.textContent = squareMove.san;
         square.appendChild(notation);
       }
@@ -1617,7 +1630,6 @@ function showModal(title,message) {
 
 function newGame() {
   game.reset();
-  playAudio("start");
 
   clearInterval(clockInterval);
   clockInterval = null;
@@ -1648,6 +1660,7 @@ function newGame() {
   renderMoves();
   updateGameInfo();
   updateClocks();
+  playAudio("start");
 
   if (worker && engineReady) {
     worker.postMessage("ucinewgame");
@@ -1759,8 +1772,9 @@ async function getHint() {
    ΗΧΟΣ
 ------------------------------------------------------- */
 
-// Αρχεία ήχου: φάκελος sounds δίπλα στο index.html.
-// 1=αρχή, 2=κίνηση, 3=capture, 4=ροκέ, 5=ματ, 6=σαχ.
+// Αρχεία ήχου στον φάκελο ./sounds/ δίπλα στο index.html:
+// 1.mp3 = αρχή παρτίδας, 2.mp3 = απλή κίνηση, 3.mp3 = capture,
+// 4.mp3 = ροκέ, 5.mp3 = ματ, 6.mp3 = σαχ.
 const chessSounds = {
   start:   new Audio("./sounds/1.mp3"),
   move:    new Audio("./sounds/2.mp3"),
@@ -1777,6 +1791,7 @@ Object.values(chessSounds).forEach(audio => {
 
 function playAudio(name) {
   if (!soundEnabled || !chessSounds[name]) return;
+
   const audio = chessSounds[name];
   try {
     audio.pause();
@@ -1794,13 +1809,14 @@ function playAudio(name) {
 
 function playSound(move) {
   if (!soundEnabled || !move) return;
+
   const flags = move.flags || "";
   const isCastle = flags.includes("k") || flags.includes("q");
   const isCapture = flags.includes("c") || flags.includes("e");
   const isMate = typeof game.in_checkmate === "function" && game.in_checkmate();
   const isCheck = typeof game.in_check === "function" && game.in_check();
 
-  // Προτεραιότητα: ματ > σαχ > ροκέ > capture > απλή κίνηση.
+  // Προτεραιότητα: ματ → σαχ → ροκέ → capture → απλή κίνηση.
   if (isMate) return playAudio("mate");
   if (isCheck) return playAudio("check");
   if (isCastle) return playAudio("castle");
