@@ -188,6 +188,21 @@ main {
 .square.light { background:var(--light); }
 .square.dark { background:var(--dark); }
 
+/* Chess.com-style move evaluation markers on destination squares */
+.board-move-badge {
+  position:absolute; top:3px; right:3px; z-index:6;
+  min-width:19px; height:19px; padding:0 4px; border-radius:5px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:10px; line-height:1; font-weight:900; color:#171614;
+  box-shadow:0 1px 4px #0008; cursor:help;
+}
+.board-move-notation {
+  position:absolute; bottom:3px; left:4px; z-index:5;
+  padding:2px 4px; border-radius:4px; background:#171614c9;
+  color:#fff; font-size:10px; line-height:1.1; font-weight:800;
+  pointer-events:none;
+}
+
 .square.selected {
   background:#f6f669 !important;
 }
@@ -714,7 +729,7 @@ footer {
   </section>
 
   <div class="status" id="statusBox">
-    Φόρτωσε το Stockfish και πάτησε «Νέα παρτίδα». Το χρονόμετρο ξεκινά μόνο με την πρώτη κίνηση.
+    Πάτησε «Νέα παρτίδα» για να ξεκινήσεις. Οι 6 ήχοι ενεργοποιούνται ανάλογα με την κίνηση.
   </div>
 
   <div class="controls" style="margin-top:0">
@@ -785,7 +800,8 @@ const CLASSIFICATIONS = {
   mistake:   { symbol:"?", name:"Mistake",    css:"b-mistake" },
   blunder:   { symbol:"??",name:"Blunder",    css:"b-blunder" },
   forced:    { symbol:"→", name:"Forced",     css:"b-forced" },
-  missed:    { symbol:"−", name:"Missed Win", css:"b-missed" }
+  missed:    { symbol:"−", name:"Missed Win", css:"b-missed" },
+  book:      { symbol:"▤", name:"Book",       css:"b-book" }
 };
 
 /* -------------------------------------------------------
@@ -845,63 +861,78 @@ function handleEngineLine(line) {
     return;
   }
 
-  if (!activeEngineTask) return;
+  const task = activeEngineTask;
+  if (!task) return;
 
   if (line.startsWith("info ")) {
     const scoreMatch = line.match(/score (cp|mate) (-?\d+)/);
     const depthMatch = line.match(/depth (\d+)/);
-
     if (scoreMatch) {
-      activeEngineTask.scoreType = scoreMatch[1];
-      activeEngineTask.score = Number(scoreMatch[2]);
+      task.scoreType = scoreMatch[1];
+      task.score = Number(scoreMatch[2]);
     }
-
-    if (depthMatch) {
-      activeEngineTask.depth = Number(depthMatch[1]);
-    }
+    if (depthMatch) task.depth = Number(depthMatch[1]);
   }
 
   if (line.startsWith("bestmove ")) {
     const best = line.split(/\s+/)[1];
-
-    const task = activeEngineTask;
+    clearTimeout(task.timeout);
     activeEngineTask = null;
     engineBusy = false;
-
-    if (task && task.resolve) {
-      task.resolve({
-        bestmove: best,
-        scoreType: task.scoreType || "cp",
-        score: task.score ?? 0,
-        depth: task.depth || 0
-      });
-    }
+    task.resolve({
+      bestmove: best,
+      scoreType: task.scoreType || "cp",
+      score: task.score ?? 0,
+      depth: task.depth || 0
+    });
   }
 }
 
 function engineSearch(fen, depth) {
   if (!engineReady || engineFailed || !worker) {
-    return Promise.reject(new Error("Το Stockfish δεν είναι διαθέσιμο."));
+    return Promise.reject(new Error(
+      "Το Stockfish δεν είναι έτοιμο. Κατάσταση: " + $("engineStatus").textContent
+    ));
   }
 
   const run = () => new Promise((resolve, reject) => {
     if (activeEngineTask) {
-      reject(new Error("Το Stockfish εκτελεί ήδη ανάλυση."));
+      reject(new Error("Υπάρχει ήδη ενεργή ανάλυση Stockfish."));
       return;
     }
 
-    engineBusy = true;
-    activeEngineTask = {
+    const task = {
       resolve,
       reject,
-      scoreType:"cp",
-      score:0,
-      depth:0
+      scoreType: "cp",
+      score: 0,
+      depth: 0,
+      timeout: null
     };
+    activeEngineTask = task;
+    engineBusy = true;
 
-    worker.postMessage("stop");
-    worker.postMessage("position fen " + fen);
-    worker.postMessage("go depth " + depth);
+    // Do not send an unnecessary 'stop' before every search: it can
+    // interfere with the UCI response sequence on some Stockfish builds.
+    task.timeout = setTimeout(() => {
+      if (activeEngineTask !== task) return;
+      activeEngineTask = null;
+      engineBusy = false;
+      try { worker.postMessage("stop"); } catch (_) {}
+      reject(new Error(
+        "Το Stockfish δεν απάντησε μέσα σε 45 δευτερόλεπτα. Έλεγξε το αρχείο WASM και τη φόρτωση του Worker."
+      ));
+    }, 45000);
+
+    try {
+      worker.postMessage("position fen " + fen);
+      worker.postMessage("go depth " + depth);
+    } catch (error) {
+      clearTimeout(task.timeout);
+      activeEngineTask = null;
+      engineBusy = false;
+      reject(error);
+    }
   });
 
   const result = engineQueue.then(run, run);
@@ -1007,6 +1038,23 @@ function renderBoard() {
         });
 
         square.appendChild(pieceEl);
+      }
+
+      // Latest evaluated move that landed on this square.
+      const squareMove = [...moveRecords].reverse().find(m => m.to === squareName);
+      if (squareMove) {
+        if (squareMove.classification && CLASSIFICATIONS[squareMove.classification]) {
+          const info = CLASSIFICATIONS[squareMove.classification];
+          const badge = document.createElement("span");
+          badge.className = "board-move-badge badge " + info.css;
+          badge.textContent = info.symbol;
+          badge.title = info.name + " · " + squareMove.san;
+          square.appendChild(badge);
+        }
+        const notation = document.createElement("span");
+        notation.className = "board-move-notation";
+        notation.textContent = squareMove.san;
+        square.appendChild(notation);
       }
 
       const target = legalTargets.find(m => m.to === squareName);
@@ -1149,6 +1197,8 @@ async function makeMove(from, to, promotion) {
 
   const record = {
     san:move.san,
+    from:move.from,
+    to:move.to,
     color:mover,
     classification:null,
     evaluation:null,
@@ -1181,24 +1231,23 @@ async function makeMove(from, to, promotion) {
     positionEval = afterEval;
 
     record.evaluation = afterEval;
-    record.classification = classifyMove(
-      beforeEval,
-      afterEval,
-      mover,
-      beforeMoves,
-      move
-    );
+    record.classification = isKnownBookPosition()
+      ? "book"
+      : classifyMove(beforeEval, afterEval, mover, beforeMoves, move);
 
     updateEvaluation(afterEval);
     renderMoves();
+    renderBoard();
 
     $("statusBox").textContent =
       "Ανάλυση ολοκληρώθηκε · βάθος " + result.depth + ".";
 
   } catch (error) {
-    console.error(error);
+    console.error("STOCKFISH ANALYSIS ERROR:", error);
     $("statusBox").textContent =
-      "Η κίνηση καταγράφηκε, αλλά δεν ολοκληρώθηκε η ανάλυση Stockfish.";
+      "Η κίνηση καταγράφηκε, αλλά απέτυχε η ανάλυση: " +
+      (error?.message || String(error));
+    setEngineStatus("Αποτυχία ανάλυσης", "error");
   }
 
   if (game.game_over()) {
@@ -1209,6 +1258,27 @@ async function makeMove(from, to, promotion) {
   if (mode === "engine" && game.turn() === "b" && !gameOver) {
     await engineMove();
   }
+}
+
+// Only mark Book when the full played sequence matches a known opening line.
+const OPENING_BOOK_LINES = [
+  ["e4","e5","Nf3","Nc6","Bb5","a6","Ba4","Nf6","O-O","Be7"],
+  ["e4","e5","Nf3","Nc6","Bc4","Bc5","c3","Nf6","d4"],
+  ["e4","c5","Nf3","d6","d4","cxd4","Nxd4","Nf6","Nc3"],
+  ["e4","c5","Nf3","Nc6","d4","cxd4","Nxd4"],
+  ["e4","e6","d4","d5","Nc3","Bb4"],
+  ["e4","c6","d4","d5","Nc3","dxe4"],
+  ["d4","d5","c4","e6","Nc3","Nf6","Bg5"],
+  ["d4","Nf6","c4","g6","Nc3","Bg7","e4","d6"],
+  ["d4","d5","c4","c6","Nf3","Nf6","Nc3","dxc4"],
+  ["Nf3","d5","g3","Nf6","Bg2","e6","O-O","Be7"]
+];
+
+function isKnownBookPosition() {
+  const played = game.history();
+  return played.length > 0 && OPENING_BOOK_LINES.some(line =>
+    played.length <= line.length && played.every((san, index) => san === line[index])
+  );
 }
 
 function classifyMove(before, after, mover, legalCount, move) {
@@ -1279,6 +1349,8 @@ async function engineMove() {
 
     const record = {
       san:move.san,
+      from:move.from,
+      to:move.to,
       color:mover,
       classification:null,
       evaluation:null,
@@ -1303,16 +1375,13 @@ async function engineMove() {
 
     positionEval = scoreToWhite(after, game.fen());
     record.evaluation = positionEval;
-    record.classification = classifyMove(
-      beforeEval,
-      positionEval,
-      mover,
-      beforeMoves,
-      move
-    );
+    record.classification = isKnownBookPosition()
+      ? "book"
+      : classifyMove(beforeEval, positionEval, mover, beforeMoves, move);
 
     updateEvaluation(positionEval);
     renderMoves();
+    renderBoard();
 
     if (game.game_over()) finishGame();
     else $("statusBox").textContent = "Η σειρά σου.";
@@ -1548,6 +1617,7 @@ function showModal(title,message) {
 
 function newGame() {
   game.reset();
+  playAudio("start");
 
   clearInterval(clockInterval);
   clockInterval = null;
@@ -1689,35 +1759,57 @@ async function getHint() {
    ΗΧΟΣ
 ------------------------------------------------------- */
 
-function playSound(move) {
-  if (!soundEnabled) return;
+// Αρχεία ήχου: φάκελος sounds δίπλα στο index.html.
+// 1=αρχή, 2=κίνηση, 3=capture, 4=ροκέ, 5=ματ, 6=σαχ.
+const chessSounds = {
+  start:   new Audio("./sounds/1.mp3"),
+  move:    new Audio("./sounds/2.mp3"),
+  capture: new Audio("./sounds/3.mp3"),
+  castle:  new Audio("./sounds/4.mp3"),
+  mate:    new Audio("./sounds/5.mp3"),
+  check:   new Audio("./sounds/6.mp3")
+};
 
+Object.values(chessSounds).forEach(audio => {
+  audio.preload = "auto";
+  audio.volume = 0.65;
+});
+
+function playAudio(name) {
+  if (!soundEnabled || !chessSounds[name]) return;
+  const audio = chessSounds[name];
   try {
-    const AudioContextClass =
-      window.AudioContext || window.webkitAudioContext;
-
-    const context = new AudioContextClass();
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-
-    oscillator.connect(gain);
-    gain.connect(context.destination);
-
-    oscillator.frequency.value =
-      move.flags.includes("c") || move.flags.includes("e")
-        ? 260 : 420;
-
-    gain.gain.setValueAtTime(.07,context.currentTime);
-    gain.gain.exponentialRampToValueAtTime(
-      .001,context.currentTime+.09
-    );
-
-    oscillator.start();
-    oscillator.stop(context.currentTime+.09);
-    oscillator.onended = () => context.close();
+    audio.pause();
+    audio.currentTime = 0;
+    const playback = audio.play();
+    if (playback && typeof playback.catch === "function") {
+      playback.catch(error => console.warn(
+        "Δεν μπόρεσε να αναπαραχθεί το αρχείο ήχου:", audio.src, error
+      ));
+    }
   } catch (error) {
-    console.warn("Audio unavailable",error);
+    console.warn("Audio playback error:", error);
   }
+}
+
+function playSound(move) {
+  if (!soundEnabled || !move) return;
+  const flags = move.flags || "";
+  const isCastle = flags.includes("k") || flags.includes("q");
+  const isCapture = flags.includes("c") || flags.includes("e");
+  const isMate = typeof game.in_checkmate === "function" && game.in_checkmate();
+  const isCheck = typeof game.in_check === "function" && game.in_check();
+
+  // Προτεραιότητα: ματ > σαχ > ροκέ > capture > απλή κίνηση.
+  if (isMate) return playAudio("mate");
+  if (isCheck) return playAudio("check");
+  if (isCastle) return playAudio("castle");
+  if (isCapture) return playAudio("capture");
+  playAudio("move");
+}
+
+function previewMoveSound() {
+  playAudio("move");
 }
 
 /* -------------------------------------------------------
@@ -1783,6 +1875,7 @@ $("soundBtn").addEventListener("click",() => {
   soundEnabled = !soundEnabled;
   $("soundBtn").textContent =
     soundEnabled ? "♫ Ήχος: ON" : "♫ Ήχος: OFF";
+  if (soundEnabled) previewMoveSound();
 });
 
 $("localMode").addEventListener("click",() => {
