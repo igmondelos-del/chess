@@ -986,12 +986,12 @@ function renderBoard() {
 
   const position = game.board();
 
-  // Η σημειογραφία και η αξιολόγηση εμφανίζονται μόνο όσο το ίδιο
-  // κομμάτι παραμένει στο τετράγωνο προορισμού της συγκεκριμένης κίνησης.
-  const moveByDestination = new Map();
-  for (const record of moveRecords) {
-    if (record && record.to) moveByDestination.set(record.to, record);
-  }
+  // Κρατάμε στη σκακιέρα μόνο την τελευταία κίνηση.
+  // Το σημάδι της μένει ορατό όσο είναι η σειρά του αντιπάλου και
+  // αντικαθίσταται μόλις παιχτεί η επόμενη κίνηση.
+  const latestMoveRecord = moveRecords.length
+    ? moveRecords[moveRecords.length - 1]
+    : null;
 
   const files = orientation === "w"
     ? ["a","b","c","d","e","f","g","h"]
@@ -1071,10 +1071,12 @@ function renderBoard() {
         square.appendChild(pieceEl);
       }
 
-      // Το SAN (π.χ. e5) και το badge (!!, !, ??) φαίνονται μόνο
-      // όσο το ίδιο κομμάτι που έκανε την κίνηση βρίσκεται ακόμη εδώ.
-      // Μόλις φύγει, τα σημάδια εξαφανίζονται από το τετράγωνο.
-      const squareMove = moveByDestination.get(squareName);
+      // Εμφανίζουμε μόνο το badge της πιο πρόσφατης κίνησης.
+      // Παραμένει μέχρι να παιχτεί η επόμενη κίνηση και δεν αφήνει
+      // παλιές αξιολογήσεις σε άλλα τετράγωνα της σκακιέρας.
+      const squareMove = latestMoveRecord && latestMoveRecord.to === squareName
+        ? latestMoveRecord
+        : null;
       const samePieceStillHere = Boolean(
         piece && squareMove &&
         squareMove.color === piece.color &&
