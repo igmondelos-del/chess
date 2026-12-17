@@ -3,1399 +3,1848 @@
 <html lang="el">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101722">
-<title>MONDEL CHESS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grandmaster Chess Pro</title>
 
+<!-- Chess.js: κανονικοί κανόνες σκακιού -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+:root {
+  --light:#eeeed2;
+  --dark:#769656;
+  --bg:#171614;
+  --panel:#22211f;
+  --panel2:#2b2926;
+  --border:#393631;
+  --green:#81b64c;
+  --text:#f2f0eb;
+  --muted:#aaa59b;
+  --gold:#d8b45a;
+}
 
-:root{
- --bg:#0c121c;
- --surface:#151e2b;
- --surface2:#1b2737;
- --surface3:#243247;
- --line:#2b3a4e;
- --text:#edf3fb;
- --muted:#8d9db3;
- --green:#79d9a9;
- --green2:#43bd86;
- --red:#f07878;
- --gold:#e9c66c;
- --board-light:#e9edf2;
- --board-dark:#7890a8;
- --board-highlight:#c4d66c;
- --board-legal:#17253666;
- --shadow:0 18px 55px #0005;
+* { box-sizing:border-box; margin:0; padding:0; }
+
+body {
+  min-height:100vh;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Segoe UI,Arial,sans-serif;
 }
-*{box-sizing:border-box}
-body{
- margin:0;background:var(--bg);color:var(--text);
- font-family:Inter,Segoe UI,Arial,sans-serif;
- min-height:100vh;
+
+button,select {
+  font:inherit;
 }
-button,input,select{font:inherit}
-button{color:inherit}
-button:focus-visible,input:focus-visible,select:focus-visible{
- outline:2px solid var(--green);outline-offset:3px
+
+header {
+  min-height:66px;
+  padding:12px 4%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px;
+  background:#201f1c;
+  border-bottom:1px solid var(--border);
 }
-.topbar{
- height:68px;padding:0 27px;display:flex;align-items:center;
- justify-content:space-between;border-bottom:1px solid var(--line);
- background:#101722ed;position:sticky;top:0;z-index:20;
- backdrop-filter:blur(16px)
+
+.brand {
+  display:flex;
+  align-items:center;
+  gap:12px;
 }
-.brand{display:flex;align-items:center;gap:12px}
-.brand-mark{
- width:36px;height:36px;border-radius:11px;background:var(--green);
- color:#10251c;display:grid;place-items:center
+
+.brand-icon {
+  width:38px;
+  height:38px;
+  display:grid;
+  place-items:center;
+  border-radius:10px;
+  background:var(--green);
+  color:#17200f;
+  font-size:25px;
 }
-.brand-name{font-size:20px;font-weight:900;letter-spacing:1.6px}
-.brand-name span{color:var(--green)}
-.top-status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:1.2px}
-.online-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
-.top-actions{display:flex;align-items:center;gap:9px}
-.icon-btn{
- width:39px;height:39px;border:1px solid var(--line);
- background:var(--surface);border-radius:11px;display:grid;place-items:center;
- cursor:pointer;transition:.18s
+
+.brand h1 {
+  font-size:19px;
+  letter-spacing:.3px;
 }
-.icon-btn:hover{background:var(--surface3);transform:translateY(-1px)}
-.icon-btn svg{width:18px;height:18px}
-.layout{
- max-width:1420px;margin:auto;padding:25px 24px 40px;
- display:grid;grid-template-columns:minmax(320px,680px) minmax(310px,1fr);
- gap:25px;align-items:start
+
+.brand small {
+  display:block;
+  color:var(--muted);
+  font-size:11px;
+  margin-top:3px;
 }
-.game-column{min-width:0}
-.board-topline,.board-bottomline{
- display:flex;align-items:center;justify-content:space-between;
- gap:12px;background:var(--surface);border:1px solid var(--line);
- padding:12px 15px;border-radius:13px
+
+.header-status {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  color:var(--muted);
+  font-size:12px;
 }
-.player-info{display:flex;align-items:center;gap:11px;min-width:0}
-.avatar{
- width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
- background:var(--surface3);font-size:23px;flex-shrink:0
+
+.dot {
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#d49b40;
 }
-.player-name{font-size:13px;font-weight:800}
-.player-caption{font-size:10px;color:var(--muted);margin-top:4px;letter-spacing:.8px}
-.clock{
- min-width:90px;text-align:center;padding:8px 12px;border-radius:9px;
- background:#0b111a;font-size:23px;font-weight:900;
- font-variant-numeric:tabular-nums;letter-spacing:.5px
+
+.dot.ready { background:#81b64c; }
+.dot.error { background:#df5555; }
+
+main {
+  max-width:1250px;
+  margin:auto;
+  padding:24px 18px 40px;
+  display:grid;
+  grid-template-columns:minmax(300px,620px) minmax(280px,370px);
+  justify-content:center;
+  align-items:start;
+  gap:24px;
 }
-.clock.active{color:var(--green);box-shadow:inset 0 0 0 1px #79d9a944}
-.clock.low{color:var(--red)}
-.board-area{padding:13px 0}
-.board-frame{
- width:100%;aspect-ratio:1;position:relative;
- border:7px solid #29394e;border-radius:9px;overflow:hidden;
- box-shadow:var(--shadow);background:#29394e
+
+.board-area { min-width:0; }
+
+.player {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 12px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:9px;
+  margin-bottom:9px;
 }
-.chessboard{
- width:100%;height:100%;display:grid;
- grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)
+
+.player-info {
+  display:flex;
+  align-items:center;
+  gap:10px;
 }
-.square{
- position:relative;display:grid;place-items:center;
- user-select:none;touch-action:manipulation;cursor:pointer;
- overflow:hidden
+
+.avatar {
+  width:34px;
+  height:34px;
+  border-radius:7px;
+  display:grid;
+  place-items:center;
+  background:#383530;
+  font-size:23px;
 }
-.square.light{background:var(--board-light)}
-.square.dark{background:var(--board-dark)}
-.square.selected{background:#c9dc70!important}
-.square.last-move{background:#bdcf67!important}
-.square.check{background:#e56d6d!important}
-.square.legal::after{
- content:"";position:absolute;width:25%;height:25%;border-radius:50%;
- background:var(--board-legal);pointer-events:none
+
+.player-name { font-weight:650; font-size:14px; }
+.player-sub { color:var(--muted); font-size:11px; margin-top:3px; }
+
+.clock {
+  background:#12110f;
+  border:1px solid #444039;
+  padding:7px 12px;
+  border-radius:6px;
+  min-width:78px;
+  text-align:center;
+  font-family:Consolas,monospace;
+  font-size:21px;
+  font-weight:bold;
 }
-.square.legal.capture::after{
- width:88%;height:88%;background:transparent;
- border:5px solid #182a3a77
+
+.clock.active {
+  background:#d8e8c8;
+  color:#17200f;
+  border-color:#d8e8c8;
 }
-.piece{
- z-index:2;display:grid;place-items:center;width:100%;height:100%;
- font-family:"DejaVu Sans",serif;
- font-size:clamp(29px,6.1vw,65px);line-height:1;
- cursor:grab;filter:drop-shadow(0 2px 1px #0004)
+
+.board-wrap {
+  width:100%;
+  aspect-ratio:1;
+  position:relative;
+  border:7px solid #292722;
+  border-radius:5px;
+  box-shadow:0 12px 35px #0007;
+  overflow:hidden;
 }
-.piece.white{color:#fff;text-shadow:0 1px 2px #17202c,0 0 2px #17202c}
-.piece.black{color:#18202a;text-shadow:0 1px 2px #fff,0 0 2px #fff}
-.coordinate{
- position:absolute;font-size:10px;font-weight:900;z-index:3;
- pointer-events:none;opacity:.8
+
+.board {
+  width:100%;
+  height:100%;
+  display:grid;
+  grid-template-columns:repeat(8,1fr);
+  grid-template-rows:repeat(8,1fr);
+  user-select:none;
 }
-.coordinate.rank{top:3px;left:4px}
-.coordinate.file{bottom:3px;right:4px}
-.light .coordinate{color:#71849a}
-.dark .coordinate{color:#f1f4f7}
-.board-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
-.tool-group{display:flex;gap:7px;flex-wrap:wrap}
-.tool-button{
- border:1px solid var(--line);background:var(--surface);
- border-radius:9px;padding:9px 11px;cursor:pointer;
- display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;
- transition:.18s
+
+.square {
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  min-width:0;
+  min-height:0;
 }
-.tool-button:hover{background:var(--surface3)}
-.tool-button svg{width:15px;height:15px}
-.primary{
- background:var(--green);border:0;color:#10271d;
- border-radius:10px;padding:11px 15px;font-weight:900;cursor:pointer
+
+.square.light { background:var(--light); }
+.square.dark { background:var(--dark); }
+
+.square.selected {
+  background:#f6f669 !important;
 }
-.primary:hover{background:#98e9bd}
-.danger{color:#ffaaaa}
-.side-column{min-width:0}
-.card{
- background:var(--surface);border:1px solid var(--line);
- border-radius:15px;padding:17px;margin-bottom:14px
+
+.square.last {
+  background-image:linear-gradient(#f6f66977,#f6f66977);
 }
-.card-heading{
- display:flex;align-items:center;justify-content:space-between;
- gap:10px;margin-bottom:14px
+
+.square.check {
+  background:radial-gradient(circle,#ed5555 0%,#d33 45%,transparent 75%) !important;
 }
-.card-title{font-size:12px;font-weight:900;letter-spacing:1.1px;text-transform:uppercase}
-.card-subtitle{font-size:10px;color:var(--muted)}
-.status-box{
- background:var(--surface2);border:1px solid var(--line);
- border-radius:10px;padding:12px 13px;font-size:13px;font-weight:800;
- display:flex;align-items:center;gap:9px
+
+.piece {
+  font-family:"Segoe UI Symbol","DejaVu Sans",serif;
+  font-size:clamp(25px,6.1vw,57px);
+  line-height:1;
+  cursor:grab;
+  z-index:2;
+  filter:drop-shadow(0 2px 1px #0005);
 }
-.status-icon{color:var(--green);display:grid;place-items:center}
-.status-icon svg{width:17px;height:17px}
-.move-toolbar{display:flex;gap:6px}
-.small-button{
- width:32px;height:31px;display:grid;place-items:center;
- background:var(--surface2);border:1px solid var(--line);
- border-radius:8px;cursor:pointer
+
+.piece.white {
+  color:#fff;
+  text-shadow:
+    -1px -1px 1px #333,
+    1px -1px 1px #333,
+    -1px 1px 1px #333,
+    1px 1px 1px #333,
+    0 2px 2px #222;
 }
-.small-button svg{width:15px;height:15px}
-.moves{
- min-height:85px;max-height:270px;overflow:auto;
- display:grid;grid-template-columns:37px 1fr 1fr;
- align-content:start;font-size:12px;font-variant-numeric:tabular-nums
+
+.piece.black {
+  color:#242321;
+  text-shadow:0 1px 1px #fff5;
 }
-.move-number,.move-cell{padding:8px 7px;border-radius:5px}
-.move-number{color:var(--muted)}
-.move-cell{cursor:pointer}
-.move-cell:hover{background:var(--surface3)}
-.move-cell.active{background:#294b40;color:#a6f2c8;font-weight:900}
-.empty-moves{grid-column:1/-1;color:var(--muted);padding:15px 3px;font-size:12px}
-.action-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.action-button{
- background:var(--surface2);border:1px solid var(--line);
- border-radius:10px;padding:12px 10px;display:flex;
- align-items:center;justify-content:center;gap:8px;
- font-size:11px;font-weight:800;cursor:pointer
+
+.square .coord {
+  position:absolute;
+  font-size:10px;
+  font-weight:bold;
+  z-index:3;
+  pointer-events:none;
 }
-.action-button:hover{background:var(--surface3)}
-.action-button svg{width:16px;height:16px}
-.engine-state{font-size:11px;color:var(--muted);line-height:1.6}
-.engine-indicator{display:flex;align-items:center;gap:8px}
-.engine-indicator .dot{width:7px;height:7px;border-radius:50%;background:#697b91}
-.engine-indicator.ready .dot{background:var(--green);box-shadow:0 0 9px var(--green)}
-.review-button{
- width:100%;padding:14px;border:0;border-radius:11px;
- background:var(--green);color:#10271d;font-size:13px;
- font-weight:900;cursor:pointer;display:flex;align-items:center;
- justify-content:center;gap:9px
+
+.square .rank { top:2px; left:3px; }
+.square .file { bottom:1px; right:3px; }
+
+.square.light .coord { color:var(--dark); }
+.square.dark .coord { color:var(--light); }
+
+.move-dot {
+  position:absolute;
+  width:25%;
+  height:25%;
+  border-radius:50%;
+  background:#20202055;
+  z-index:1;
+  pointer-events:none;
 }
-.review-button:hover{background:#9be9bd}
-.review-button:disabled{opacity:.5;cursor:wait}
-.review-button svg{width:19px;height:19px}
-.progress-track{height:5px;background:#29384b;border-radius:20px;overflow:hidden;margin-top:13px}
-.progress-fill{height:100%;width:0;background:var(--green);transition:width .2s}
-.review-state{margin-top:9px;color:var(--muted);font-size:11px}
-.review-section{display:none}
-.review-section.show{display:block}
-.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.stat{
- background:var(--surface2);padding:13px;border-radius:10px;
- border:1px solid #29384b
+
+.capture-dot {
+  position:absolute;
+  inset:4%;
+  border:5px solid #20202055;
+  border-radius:50%;
+  z-index:1;
+  pointer-events:none;
 }
-.stat-value{font-size:25px;font-weight:900}
-.stat-label{font-size:9px;color:var(--muted);font-weight:800;letter-spacing:.9px;margin-top:5px}
-.stat-icon{float:right;width:17px;height:17px;opacity:.8}
-.accuracy-bars{margin-top:15px;display:grid;gap:11px}
-.accuracy-row{display:grid;grid-template-columns:55px 1fr 43px;gap:8px;align-items:center;font-size:11px}
-.accuracy-track{height:7px;background:#2b394c;border-radius:20px;overflow:hidden}
-.accuracy-fill{height:100%;background:var(--green);border-radius:20px}
-.accuracy-fill.black-fill{background:#a2b3c9}
-.graph-wrap{margin-top:16px}
-.graph-head{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin-bottom:8px}
-#evalGraph{width:100%;height:115px;display:block;background:#0d1520;border-radius:9px}
-.review-list{max-height:330px;overflow:auto}
-.review-row{
- display:grid;grid-template-columns:34px minmax(30px,1fr) 100px 48px;
- align-items:center;gap:6px;padding:10px 5px;
- border-bottom:1px solid #29384b;font-size:11px;cursor:pointer
+
+.board-footer {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  color:var(--muted);
+  font-size:11px;
+  margin-top:9px;
+  gap:10px;
 }
-.review-row:hover{background:var(--surface2)}
-.review-row .number{color:var(--muted)}
-.review-row .san{font-weight:800}
-.review-row .eval{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
-.quality{display:flex;align-items:center;gap:5px;font-weight:900;font-size:10px}
-.quality svg{width:15px;height:15px;flex-shrink:0}
-.q-brilliant{color:#43d8d1}
-.q-excellent{color:#6de0a7}
-.q-best{color:#9edb73}
-.q-good{color:#c3d66b}
-.q-inaccuracy{color:#e9c66c}
-.q-mistake{color:#f1a05b}
-.q-blunder{color:#ef737b}
-.legend{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.legend-item{display:flex;align-items:center;gap:8px;font-size:11px;color:#c2ccda}
-.legend-item svg{width:17px;height:17px}
-.modal-backdrop{
- position:fixed;inset:0;background:#0009;z-index:50;
- display:none;align-items:center;justify-content:center;padding:18px
+
+.controls {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:15px;
 }
-.modal-backdrop.show{display:flex}
-.modal{
- width:min(440px,100%);background:var(--surface);
- border:1px solid var(--line);border-radius:17px;padding:21px;
- box-shadow:var(--shadow)
+
+.btn {
+  padding:9px 12px;
+  border-radius:7px;
+  border:1px solid #49453e;
+  background:#302e2a;
+  color:#eee;
+  cursor:pointer;
+  font-size:12px;
+  font-weight:650;
+  transition:.15s;
 }
-.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px}
-.modal-header h2{font-size:17px;margin:0}
-.modal-close{background:transparent;border:0;color:var(--muted);font-size:22px;cursor:pointer}
-.setting{margin:14px 0}
-.setting label{display:block;font-size:11px;font-weight:800;color:var(--muted);margin-bottom:7px}
-.setting select,.setting input{
- width:100%;padding:11px;border:1px solid var(--line);
- background:var(--surface2);color:var(--text);border-radius:9px
+
+.btn:hover { background:#45413b; transform:translateY(-1px); }
+.btn.primary { background:var(--green); color:#17200f; border-color:var(--green); }
+.btn.gold { background:var(--gold); color:#211b0e; border-color:var(--gold); }
+.btn:disabled { opacity:.4; cursor:not-allowed; transform:none; }
+
+.side {
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  min-width:0;
 }
-.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
-.promotion-choices{display:flex;justify-content:center;gap:9px;margin:15px 0}
-.promotion-choices button{font-size:36px;width:62px;height:62px;padding:4px}
-.toast{
- position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);
- opacity:0;pointer-events:none;z-index:80;background:#26374b;
- border:1px solid #43556d;border-radius:11px;padding:12px 17px;
- font-size:12px;font-weight:700;transition:.25s;box-shadow:var(--shadow)
+
+.panel {
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:10px;
+  overflow:hidden;
 }
-.toast.show{opacity:1;transform:translate(-50%,0)}
-.footer{text-align:center;color:#53657c;font-size:10px;padding:10px 0 25px;letter-spacing:1px}
-@media(max-width:900px){
- .layout{grid-template-columns:1fr;max-width:720px;padding:15px 12px 30px;gap:12px}
- .topbar{padding:0 14px}
- .top-status{display:none}
- .piece{font-size:clamp(32px,8.5vw,62px)}
+
+.panel-head {
+  padding:13px 15px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
 }
-@media(max-width:430px){
- .brand-name{font-size:17px}
- .clock{font-size:19px;min-width:78px}
- .board-frame{border-width:5px}
- .card{padding:14px}
- .tool-button{padding:8px}
- .review-row{grid-template-columns:27px 1fr 91px 42px}
+
+.panel-head h2 {
+  font-size:13px;
+  letter-spacing:.3px;
+}
+
+.panel-body { padding:14px; }
+
+.mode-row {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+}
+
+.mode-option {
+  background:#302e2a;
+  border:1px solid #49453e;
+  color:#ddd;
+  border-radius:7px;
+  padding:10px 6px;
+  cursor:pointer;
+  font-size:12px;
+}
+
+.mode-option.active {
+  border-color:var(--green);
+  background:#35452c;
+  color:#fff;
+}
+
+.setting-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-top:12px;
+  font-size:12px;
+  color:#d5d0c7;
+}
+
+select {
+  background:#302e2a;
+  color:#eee;
+  border:1px solid #49453e;
+  border-radius:6px;
+  padding:7px 9px;
+  max-width:150px;
+  font-size:12px;
+}
+
+.eval-area {
+  display:flex;
+  gap:10px;
+  height:105px;
+}
+
+.eval-bar {
+  width:15px;
+  background:#eee;
+  border-radius:5px;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+}
+
+.eval-black {
+  width:100%;
+  height:50%;
+  background:#222;
+  transition:height .4s;
+}
+
+.eval-label {
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  font-family:Consolas,monospace;
+  font-size:12px;
+  color:var(--muted);
+}
+
+.eval-label strong { color:#eee; font-size:17px; }
+
+.moves {
+  max-height:310px;
+  overflow-y:auto;
+  min-height:90px;
+}
+
+.move-row {
+  display:grid;
+  grid-template-columns:35px 1fr 1fr;
+  align-items:center;
+  min-height:34px;
+  font-size:12px;
+}
+
+.move-row:nth-child(even) { background:#ffffff08; }
+
+.move-number {
+  color:var(--muted);
+  padding-left:7px;
+}
+
+.move-cell {
+  padding:5px 7px;
+  border-radius:4px;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+
+.move-cell.current { background:#526c3c; }
+
+.move-san { font-weight:650; }
+
+.badge {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:20px;
+  height:19px;
+  padding:0 5px;
+  border-radius:4px;
+  font-size:10px;
+  font-weight:bold;
+  color:#171614;
+}
+
+.b-best { background:#80c45b; }
+.b-excellent { background:#8cc9a2; }
+.b-good { background:#b5c99c; }
+.b-inaccuracy { background:#e6c45b; }
+.b-mistake { background:#e69a4d; }
+.b-blunder { background:#e45c54; color:#fff; }
+.b-forced { background:#79b9d1; }
+.b-missed { background:#cf8dce; }
+.b-great { background:#76c5c2; }
+.b-brilliant { background:#48c9d4; }
+.b-book { background:#c5a5e8; }
+.b-miss { background:#e28b8b; }
+
+.analysis-note {
+  font-size:11px;
+  color:var(--muted);
+  line-height:1.6;
+  margin-top:10px;
+}
+
+.status {
+  padding:10px 12px;
+  border-radius:7px;
+  background:#302e2a;
+  color:#d7d1c7;
+  font-size:12px;
+  line-height:1.5;
+}
+
+.modal {
+  display:none;
+  position:fixed;
+  inset:0;
+  background:#000b;
+  z-index:20;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+}
+
+.modal.show { display:flex; }
+
+.modal-card {
+  width:min(390px,100%);
+  background:#25231f;
+  border:1px solid #514b40;
+  border-radius:13px;
+  padding:25px;
+  text-align:center;
+  box-shadow:0 20px 70px #0009;
+}
+
+.modal-card h2 { margin-bottom:10px; }
+.modal-card p { color:var(--muted); font-size:13px; line-height:1.6; margin-bottom:20px; }
+
+.legend {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  font-size:11px;
+}
+
+.legend-item {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  color:#d6d1c8;
+}
+
+footer {
+  text-align:center;
+  color:#77736b;
+  font-size:11px;
+  padding:15px;
+}
+
+@media(max-width:850px) {
+  main {
+    grid-template-columns:minmax(0,620px);
+    padding:15px 10px 30px;
+  }
+  .piece { font-size:clamp(25px,9vw,55px); }
+}
+
+@media(max-width:420px) {
+  header { padding:10px 12px; }
+  .brand h1 { font-size:16px; }
+  .clock { font-size:18px; min-width:70px; }
+  .btn { padding:8px 9px; font-size:11px; }
 }
 </style>
 </head>
 
 <body>
 
-<header class="topbar">
- <div class="brand">
-  <div class="brand-mark" id="brandIcon"></div>
-  <div class="brand-name">M<span>ONDEL</span> CHESS</div>
- </div>
- <div class="top-status"><span class="online-dot"></span> LOCAL TWO PLAYER</div>
- <div class="top-actions">
-  <button class="icon-btn" id="soundButton" title="Ήχος" aria-label="Ήχος"></button>
-  <button class="icon-btn" id="settingsButton" title="Ρυθμίσεις" aria-label="Ρυθμίσεις"></button>
- </div>
+<header>
+  <div class="brand">
+    <div class="brand-icon">♞</div>
+    <div>
+      <h1>GRANDMASTER CHESS PRO</h1>
+      <small>Play • Analyze • Improve</small>
+    </div>
+  </div>
+
+  <div class="header-status">
+    <span class="dot" id="engineDot"></span>
+    <span id="engineStatus">Σύνδεση Stockfish...</span>
+  </div>
 </header>
 
-<main class="layout">
- <section class="game-column">
+<main>
 
-  <div class="board-topline">
-   <div class="player-info">
-    <div class="avatar">♚</div>
-    <div><div class="player-name" id="blackName">Μαύρα</div><div class="player-caption">BLACK PLAYER</div></div>
-   </div>
-   <div class="clock" id="blackClock">10:00</div>
-  </div>
+<section class="board-area">
 
-  <div class="board-area">
-   <div class="board-frame">
-    <div class="chessboard" id="board" aria-label="Σκακιέρα"></div>
-   </div>
-  </div>
-
-  <div class="board-bottomline">
-   <div class="player-info">
-    <div class="avatar">♔</div>
-    <div><div class="player-name" id="whiteName">Λευκά</div><div class="player-caption">WHITE PLAYER</div></div>
-   </div>
-   <div class="clock active" id="whiteClock">10:00</div>
-  </div>
-
-  <div class="board-tools">
-   <div class="tool-group">
-    <button class="tool-button" id="flipButton"></button>
-    <button class="tool-button" id="undoButton"></button>
-    <button class="tool-button" id="restartButton"></button>
-   </div>
-   <div class="tool-group">
-    <button class="tool-button" id="firstMoveButton" title="Πρώτη κίνηση"></button>
-    <button class="tool-button" id="prevMoveButton" title="Προηγούμενη"></button>
-    <button class="tool-button" id="nextMoveButton" title="Επόμενη"></button>
-    <button class="tool-button" id="lastMoveButton" title="Τελευταία"></button>
-   </div>
-  </div>
-
-  <div class="card" style="margin-top:15px">
-   <div class="card-heading">
-    <div class="card-title">Κατάσταση παρτίδας</div>
-    <div class="card-subtitle" id="moveCounter">MOVE 0</div>
-   </div>
-   <div class="status-box">
-    <span class="status-icon" id="statusIcon"></span>
-    <span id="statusText">Τα λευκά παίζουν</span>
-   </div>
-  </div>
- </section>
-
- <aside class="side-column">
-  <section class="card">
-   <div class="card-heading">
-    <div class="card-title">Game controls</div>
-    <div class="card-subtitle">1 vs 1</div>
-   </div>
-   <div class="action-grid">
-    <button class="action-button" id="newGameButton"></button>
-    <button class="action-button" id="drawButton"></button>
-    <button class="action-button" id="resignButton"></button>
-    <button class="action-button" id="copyPgnButton"></button>
-   </div>
-  </section>
-
-  <section class="card">
-   <div class="card-heading">
-    <div class="card-title">Move history</div>
-    <div class="card-subtitle" id="historyCount">0 MOVES</div>
-   </div>
-   <div class="moves" id="moves">
-    <div class="empty-moves">Οι κινήσεις σου θα εμφανιστούν εδώ.</div>
-   </div>
-  </section>
-
-  <section class="card">
-   <div class="card-heading">
-    <div class="card-title">Stockfish engine</div>
-    <div class="engine-indicator" id="engineIndicator">
-     <span class="dot"></span><span class="card-subtitle" id="engineLabel">NOT LOADED</span>
+  <div class="player">
+    <div class="player-info">
+      <div class="avatar" id="topAvatar">♟</div>
+      <div>
+        <div class="player-name" id="topName">Μαύρα</div>
+        <div class="player-sub" id="topSub">Παίκτης 2</div>
+      </div>
     </div>
-   </div>
-   <div class="engine-state" id="engineDescription">
-    Το Stockfish θα φορτωθεί όταν ξεκινήσεις την ανάλυση της παρτίδας.
-   </div>
-  </section>
+    <div class="clock" id="topClock">10:00</div>
+  </div>
 
-  <section class="card">
-   <div class="card-heading">
-    <div class="card-title">Game review</div>
-    <div class="card-subtitle">ENGINE ANALYSIS</div>
-   </div>
-   <button class="review-button" id="reviewButton"></button>
-   <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-   <div class="review-state" id="reviewState">Παίξε μια παρτίδα και πάτησε Game Review.</div>
-  </section>
+  <div class="board-wrap">
+    <div class="board" id="board"></div>
+  </div>
 
-  <section class="card review-section" id="statsSection">
-   <div class="card-heading">
-    <div class="card-title">Game statistics</div>
-    <div class="card-subtitle">MONDEL REPORT</div>
-   </div>
-   <div class="stats-grid">
-    <div class="stat"><div class="stat-value" id="whiteAccuracy">—</div><div class="stat-label">WHITE ACCURACY</div></div>
-    <div class="stat"><div class="stat-value" id="blackAccuracy">—</div><div class="stat-label">BLACK ACCURACY</div></div>
-    <div class="stat"><div class="stat-value" id="whiteBrilliants">0</div><div class="stat-label">WHITE BRILLIANT</div></div>
-    <div class="stat"><div class="stat-value" id="blackBrilliants">0</div><div class="stat-label">BLACK BRILLIANT</div></div>
-   </div>
-   <div class="accuracy-bars">
-    <div class="accuracy-row">
-     <span>White</span><div class="accuracy-track"><div class="accuracy-fill" id="whiteAccuracyBar"></div></div><b id="whiteAccuracySmall">—</b>
+  <div class="board-footer">
+    <span id="turnText">Σειρά: Λευκά</span>
+    <span id="gameState">Η παρτίδα δεν έχει ξεκινήσει</span>
+  </div>
+
+  <div class="player" style="margin-top:9px;margin-bottom:0">
+    <div class="player-info">
+      <div class="avatar" id="bottomAvatar">♙</div>
+      <div>
+        <div class="player-name" id="bottomName">Λευκά</div>
+        <div class="player-sub" id="bottomSub">Παίκτης 1</div>
+      </div>
     </div>
-    <div class="accuracy-row">
-     <span>Black</span><div class="accuracy-track"><div class="accuracy-fill black-fill" id="blackAccuracyBar"></div></div><b id="blackAccuracySmall">—</b>
+    <div class="clock" id="bottomClock">10:00</div>
+  </div>
+
+  <div class="controls">
+    <button class="btn primary" id="newBtn">＋ Νέα παρτίδα</button>
+    <button class="btn" id="undoBtn">↶ Αναίρεση</button>
+    <button class="btn" id="hintBtn">💡 Υπόδειξη</button>
+    <button class="btn" id="flipBtn">⟳ Περιστροφή</button>
+    <button class="btn" id="soundBtn">♫ Ήχος: ON</button>
+    <button class="btn" id="drawBtn">½ Ισοπαλία</button>
+    <button class="btn" id="resignBtn">⚑ Παραίτηση</button>
+  </div>
+
+</section>
+
+<aside class="side">
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>ΠΑΡΤΙΔΑ</h2>
+      <span style="font-size:11px;color:var(--muted)" id="moveCount">0 κινήσεις</span>
     </div>
-   </div>
-   <div class="graph-wrap">
-    <div class="graph-head"><span>BLACK ADVANTAGE</span><span>WHITE ADVANTAGE</span></div>
-    <canvas id="evalGraph"></canvas>
-   </div>
+    <div class="panel-body">
+      <div class="mode-row">
+        <button class="mode-option active" id="localMode">♙ 1v1 στην ίδια οθόνη</button>
+        <button class="mode-option" id="engineMode">♟ Εναντίον Stockfish</button>
+      </div>
+
+      <div class="setting-row">
+        <label for="timeControl">Χρόνος</label>
+        <select id="timeControl">
+          <option value="0">Χωρίς χρονόμετρο</option>
+          <option value="180">3 λεπτά</option>
+          <option value="300">5 λεπτά</option>
+          <option value="600" selected>10 λεπτά</option>
+          <option value="900">15 λεπτά</option>
+          <option value="1800">30 λεπτά</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <label for="depthSelect">Βάθος Stockfish</label>
+        <select id="depthSelect">
+          <option value="8">8 — Γρήγορο</option>
+          <option value="10">10</option>
+          <option value="12" selected>12 — Κανονικό</option>
+          <option value="14">14 — Ισχυρό</option>
+          <option value="16">16 — Αργότερο</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <label for="autoRotate">Αυτόματη περιστροφή</label>
+        <input type="checkbox" id="autoRotate" checked>
+      </div>
+
+      <div class="setting-row">
+        <label for="difficulty">Δυσκολία υπολογιστή</label>
+        <select id="difficulty">
+          <option value="5">Εύκολη</option>
+          <option value="10" selected>Κανονική</option>
+          <option value="15">Δύσκολη</option>
+          <option value="20">Μέγιστη</option>
+        </select>
+      </div>
+    </div>
   </section>
 
-  <section class="card review-section" id="reviewMovesSection">
-   <div class="card-heading">
-    <div class="card-title">Move analysis</div>
-    <div class="card-subtitle">MOVE BY MOVE</div>
-   </div>
-   <div class="review-list" id="reviewList"></div>
+  <section class="panel">
+    <div class="panel-head">
+      <h2>ΑΞΙΟΛΟΓΗΣΗ ΘΕΣΗΣ</h2>
+      <span style="font-size:10px;color:var(--muted)">STOCKFISH</span>
+    </div>
+    <div class="panel-body">
+      <div class="eval-area">
+        <div class="eval-bar">
+          <div class="eval-black" id="evalBlack"></div>
+        </div>
+        <div class="eval-label">
+          <strong id="evalText">0.0</strong>
+          <span id="evalBest">Αναμονή ανάλυσης</span>
+        </div>
+      </div>
+      <div class="analysis-note">
+        Η αξιολόγηση είναι από την πλευρά των λευκών. Θετική τιμή σημαίνει πλεονέκτημα λευκών, αρνητική πλεονέκτημα μαύρων.
+      </div>
+    </div>
   </section>
 
-  <section class="card">
-   <div class="card-heading"><div class="card-title">Move classifications</div></div>
-   <div class="legend" id="legend"></div>
+  <section class="panel">
+    <div class="panel-head">
+      <h2>ΙΣΤΟΡΙΚΟ ΚΙΝΗΣΕΩΝ</h2>
+      <button class="btn" id="copyPgnBtn" style="padding:5px 8px">Αντιγραφή PGN</button>
+    </div>
+    <div class="panel-body" style="padding:8px">
+      <div class="moves" id="moves">
+        <div style="padding:15px;color:var(--muted);font-size:12px;text-align:center">
+          Οι κινήσεις θα εμφανιστούν εδώ.
+        </div>
+      </div>
+    </div>
   </section>
- </aside>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>ΑΞΙΟΛΟΓΗΣΕΙΣ ΚΙΝΗΣΕΩΝ</h2>
+    </div>
+    <div class="panel-body">
+      <div class="legend">
+        <div class="legend-item"><span class="badge b-brilliant">!!</span> Brilliant</div>
+        <div class="legend-item"><span class="badge b-blunder">??</span> Blunder</div>
+        <div class="legend-item"><span class="badge b-book">▤</span> Book</div>
+        <div class="legend-item"><span class="badge b-forced">→</span> Forced</div>
+        <div class="legend-item"><span class="badge b-miss">×</span> Miss</div>
+        <div class="legend-item"><span class="badge b-missed">−</span> Missed Win</div>
+        <div class="legend-item"><span class="badge b-inaccuracy">?!</span> Inaccuracy</div>
+        <div class="legend-item"><span class="badge b-mistake">?</span> Mistake</div>
+        <div class="legend-item"><span class="badge b-good">✓</span> Good</div>
+        <div class="legend-item"><span class="badge b-excellent">👍</span> Excellent</div>
+        <div class="legend-item"><span class="badge b-best">★</span> Best</div>
+        <div class="legend-item"><span class="badge b-great">!</span> Great</div>
+      </div>
+      <div class="analysis-note">
+        Οι ετικέτες αποδίδονται βάσει της απώλειας αξιολόγησης και της θέσης. Οι ειδικές κατηγορίες Brilliant, Book, Miss και Great δεν αποδίδονται χωρίς επαρκή τακτικά ή βιβλιογραφικά δεδομένα.
+      </div>
+    </div>
+  </section>
+
+  <div class="status" id="statusBox">
+    Φόρτωσε το Stockfish και πάτησε «Νέα παρτίδα». Το χρονόμετρο ξεκινά μόνο με την πρώτη κίνηση.
+  </div>
+
+  <div class="controls" style="margin-top:0">
+    <button class="btn" id="downloadPgnBtn">↓ Λήψη PGN</button>
+  </div>
+
+</aside>
 </main>
 
-<div class="footer">MONDEL CHESS · BUILT FOR THE LOVE OF CHESS</div>
+<footer>GRANDMASTER CHESS PRO · Local chess experience</footer>
 
-<div class="modal-backdrop" id="settingsModal">
- <div class="modal">
-  <div class="modal-header"><h2>Ρυθμίσεις παρτίδας</h2><button class="modal-close" data-close="settingsModal">×</button></div>
-  <div class="setting">
-   <label for="timeControl">Χρονικός έλεγχος</label>
-   <select id="timeControl">
-    <option value="1">1 λεπτό — Bullet</option>
-    <option value="3">3 λεπτά — Blitz</option>
-    <option value="5">5 λεπτά — Blitz</option>
-    <option value="10" selected>10 λεπτά — Rapid</option>
-    <option value="15">15 λεπτά — Rapid</option>
-    <option value="30">30 λεπτά — Classical</option>
-   </select>
+<div class="modal" id="modal">
+  <div class="modal-card">
+    <h2 id="modalTitle">Τέλος παρτίδας</h2>
+    <p id="modalText"></p>
+    <button class="btn primary" id="modalNewBtn">Νέα παρτίδα</button>
+    <button class="btn" id="modalCloseBtn">Κλείσιμο</button>
   </div>
-  <div class="setting">
-   <label for="boardTheme">Χρώματα σκακιέρας</label>
-   <select id="boardTheme">
-    <option value="classic">Classic blue</option>
-    <option value="green">Green</option>
-    <option value="wood">Wood</option>
-    <option value="purple">Purple</option>
-   </select>
-  </div>
-  <div class="setting">
-   <label for="whitePlayerInput">Όνομα λευκών</label>
-   <input id="whitePlayerInput" maxlength="20" value="Λευκά">
-  </div>
-  <div class="setting">
-   <label for="blackPlayerInput">Όνομα μαύρων</label>
-   <input id="blackPlayerInput" maxlength="20" value="Μαύρα">
-  </div>
-  <div class="modal-actions">
-   <button data-close="settingsModal">Άκυρο</button>
-   <button class="primary" id="saveSettings">Αποθήκευση</button>
-  </div>
- </div>
 </div>
-
-<div class="modal-backdrop" id="promotionModal">
- <div class="modal">
-  <div class="modal-header"><h2>Προαγωγή πιονιού</h2></div>
-  <p style="color:var(--muted);font-size:12px">Διάλεξε το κομμάτι που θέλεις.</p>
-  <div class="promotion-choices" id="promotionChoices"></div>
- </div>
-</div>
-
-<div class="toast" id="toast"></div>
 
 <script>
 "use strict";
 
 /* -------------------------------------------------------
-   MONDEL CHESS — ICON SYSTEM
+   ΒΑΣΙΚΗ ΚΑΤΑΣΤΑΣΗ
 ------------------------------------------------------- */
 
-const ICONS={
- logo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 19V5l7 9 7-9v14"/><path d="M3 21h18"/></svg>',
- settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.9h-2.8l-.3-1.9a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.9h2.8l.3 1.9a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z" transform="translate(-1 -1) scale(1.08)"/></svg>',
- sound:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
- mute:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6m0-6-5 6"/></svg>',
- flip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 17h16M8 3 4 7l4 4M16 13l4 4-4 4"/></svg>',
- undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>',
- restart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 7v5h-5"/><path d="M19 12a7 7 0 1 0 1 4"/></svg>',
- first:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 5v14M18 6l-7 6 7 6z"/></svg>',
- prev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 5-7 7 7 7"/></svg>',
- next:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 5 7 7-7 7"/></svg>',
- last:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 5v14M6 6l7 6-7 6z"/></svg>',
- plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>',
- draw:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M7 7h10M7 17h10"/></svg>',
- resign:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 21V4m0 1c6-4 8 3 14-1v11c-6 4-8-3-14 1"/></svg>',
- copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg>',
- review:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5m0 14h16"/><path d="m7 15 4-5 3 2 5-7"/><circle cx="19" cy="5" r="1"/></svg>',
- check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4L19 6"/></svg>',
- brilliant:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 2 2.2 6.1L21 10l-6.8 2.2L12 19l-2.2-6.8L3 10l6.8-1.9L12 2Z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/></svg>',
- excellent:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>',
- good:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="m8 12 3 3 5-6"/></svg>',
- inaccuracy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3 22 20H2L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg>',
- mistake:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v11m0 4h.01"/><circle cx="12" cy="12" r="10"/></svg>',
- blunder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 7 10 10M17 7 7 17"/><circle cx="12" cy="12" r="10"/></svg>',
- best:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg>'
+const game = new Chess();
+
+let worker = null;
+let engineReady = false;
+let engineFailed = false;
+let engineBusy = false;
+let engineQueue = Promise.resolve();
+
+let mode = "local";
+let orientation = "w";
+let selectedSquare = null;
+let legalTargets = [];
+let lastMove = null;
+let hintMove = null;
+
+let started = false;
+let gameOver = false;
+let clockInterval = null;
+let whiteTime = 600;
+let blackTime = 600;
+let initialTime = 600;
+let soundEnabled = true;
+let pendingPromotion = null;
+
+let positionEval = 0;
+let moveRecords = [];
+let analysisToken = 0;
+
+const $ = id => document.getElementById(id);
+
+const PIECES = {
+  w: { K:"♔", Q:"♕", R:"♖", B:"♗", N:"♘", P:"♙" },
+  b: { K:"♚", Q:"♛", R:"♜", B:"♝", N:"♞", P:"♟" }
 };
 
-function icon(name){return ICONS[name]||""}
-function buttonIcon(id,name,label){
- document.getElementById(id).innerHTML=icon(name)+(label?`<span>${label}</span>`:"");
-}
-
-buttonIcon("brandIcon","logo");
-buttonIcon("soundButton","sound");
-buttonIcon("settingsButton","settings");
-buttonIcon("flipButton","flip","Αναστροφή");
-buttonIcon("undoButton","undo","Αναίρεση");
-buttonIcon("restartButton","restart","Νέα");
-buttonIcon("firstMoveButton","first");
-buttonIcon("prevMoveButton","prev");
-buttonIcon("nextMoveButton","next");
-buttonIcon("lastMoveButton","last");
-buttonIcon("newGameButton","plus","Νέα παρτίδα");
-buttonIcon("drawButton","draw","Πρόταση ισοπαλίας");
-buttonIcon("resignButton","resign","Παραίτηση");
-buttonIcon("copyPgnButton","copy","Αντιγραφή PGN");
-buttonIcon("reviewButton","review","ΑΝΑΛΥΣΗ ΠΑΡΤΙΔΑΣ");
-
-const QUALITY={
- brilliant:{name:"Brilliant",className:"q-brilliant",icon:"brilliant"},
- excellent:{name:"Excellent",className:"q-excellent",icon:"excellent"},
- best:{name:"Best",className:"q-best",icon:"best"},
- good:{name:"Good",className:"q-good",icon:"good"},
- inaccuracy:{name:"Inaccuracy",className:"q-inaccuracy",icon:"inaccuracy"},
- mistake:{name:"Mistake",className:"q-mistake",icon:"mistake"},
- blunder:{name:"Blunder",className:"q-blunder",icon:"blunder"}
+const CLASSIFICATIONS = {
+  best:      { symbol:"★", name:"Best",      css:"b-best" },
+  excellent: { symbol:"👍", name:"Excellent", css:"b-excellent" },
+  good:      { symbol:"✓", name:"Good",       css:"b-good" },
+  inaccuracy:{ symbol:"?!",name:"Inaccuracy", css:"b-inaccuracy" },
+  mistake:   { symbol:"?", name:"Mistake",    css:"b-mistake" },
+  blunder:   { symbol:"??",name:"Blunder",    css:"b-blunder" },
+  forced:    { symbol:"→", name:"Forced",     css:"b-forced" },
+  missed:    { symbol:"−", name:"Missed Win", css:"b-missed" }
 };
 
-document.getElementById("legend").innerHTML=Object.values(QUALITY).map(q=>
- `<div class="legend-item ${q.className}">${icon(q.icon)}<span>${q.name}</span></div>`
-).join("");
-
 /* -------------------------------------------------------
-   GAME STATE
+   STOCKFISH
 ------------------------------------------------------- */
 
-if(typeof Chess==="undefined"){
- alert("Δεν φορτώθηκε η βιβλιοθήκη chess.js. Έλεγξε τη σύνδεσή σου στο Internet.");
- throw new Error("chess.js unavailable");
+function setEngineStatus(text, state) {
+  $("engineStatus").textContent = text;
+  $("engineDot").className = "dot " + (state || "");
 }
 
-const game=new Chess();
-const START_FEN=game.fen();
-const PIECES={
- w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},
- b:{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}
-};
+function initEngine() {
+  try {
+    worker = new Worker("./engine/stockfish-19-lite-single.js");
 
-let flipped=false;
-let selectedSquare=null;
-let legalMoves=[];
-let lastMove=null;
-let soundEnabled=true;
-let timeControl=10;
-let whiteTime=600;
-let blackTime=600;
-let clockRunning=true;
-let lastClockTick=Date.now();
-let clockTimer=null;
-let moveRecords=[];
-let viewPly=null;
-let pendingPromotion=null;
-let gameEnded=false;
-let reviewResults=[];
-let engine=null;
-let engineReady=false;
-let engineLoading=false;
-let engineInitPromise=null;
-let engineBusy=false;
-let engineQueue=Promise.resolve();
-let engineEval=0;
+    worker.onmessage = event => {
+      const line = typeof event.data === "string"
+        ? event.data
+        : String(event.data || "");
 
-const $=id=>document.getElementById(id);
+      handleEngineLine(line);
+    };
 
-function toast(message){
- const el=$("toast");
- el.textContent=message;
- el.classList.add("show");
- clearTimeout(toast.timer);
- toast.timer=setTimeout(()=>el.classList.remove("show"),2400);
-}
+    worker.onerror = error => {
+      engineFailed = true;
+      engineReady = false;
+      setEngineStatus("Σφάλμα Stockfish", "error");
+      $("statusBox").textContent =
+        "Δεν φορτώθηκε το Stockfish. Έλεγξε τα αρχεία μέσα στον φάκελο engine και ότι η σελίδα ανοίγει από τοπικό server.";
+      console.error("Stockfish worker error:", error);
+    };
 
-function safeText(value){
- return String(value).replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
-}
-
-function formatTime(seconds){
- seconds=Math.max(0,Math.ceil(seconds));
- const min=Math.floor(seconds/60);
- const sec=seconds%60;
- return String(min).padStart(2,"0")+":"+String(sec).padStart(2,"0");
-}
-
-function squareName(row,col){
- return "abcdefgh"[col]+(8-row);
-}
-
-function getDisplayFen(){
- if(viewPly===null)return game.fen();
- if(viewPly===0)return START_FEN;
- return moveRecords[viewPly-1]?.fenAfter||game.fen();
-}
-
-function getDisplayGame(){
- const temp=new Chess();
- if(viewPly===null)return game;
- temp.load(START_FEN);
- for(let i=0;i<(viewPly||0);i++){
-  const m=moveRecords[i];
-  if(m)temp.move({from:m.from,to:m.to,promotion:m.promotion||"q"});
- }
- return temp;
-}
-
-/* -------------------------------------------------------
-   BOARD
-------------------------------------------------------- */
-
-function renderBoard(){
- const board=$("board");
- board.innerHTML="";
- const displayGame=getDisplayGame();
- const matrix=displayGame.board();
- const checkedKing=displayGame.in_check()?findKing(displayGame.turn(),matrix):null;
-
- for(let r=0;r<8;r++){
-  for(let c=0;c<8;c++){
-   const actualR=flipped?7-r:r;
-   const actualC=flipped?7-c:c;
-   const square=squareName(actualR,actualC);
-   const piece=matrix[actualR][actualC];
-
-   const cell=document.createElement("div");
-   cell.className="square "+((actualR+actualC)%2===0?"light":"dark");
-   cell.dataset.square=square;
-
-   if(selectedSquare===square&&viewPly===null)cell.classList.add("selected");
-   if(lastMove&&(lastMove.from===square||lastMove.to===square))cell.classList.add("last-move");
-   if(checkedKing===square)cell.classList.add("check");
-
-   if(viewPly===null&&legalMoves.some(m=>m.to===square)){
-    cell.classList.add("legal");
-    if(piece)cell.classList.add("capture");
-   }
-
-   if(piece){
-    const span=document.createElement("span");
-    span.className="piece "+(piece.color==="w"?"white":"black");
-    span.textContent=PIECES[piece.color][piece.type];
-    span.draggable=viewPly===null&&!gameEnded&&piece.color===game.turn();
-    span.addEventListener("dragstart",e=>{
-     e.dataTransfer.setData("text/plain",square);
-     selectedSquare=square;
-    });
-    cell.appendChild(span);
-   }
-
-   if(c===0){
-    const rank=document.createElement("span");
-    rank.className="coordinate rank";
-    rank.textContent=String(8-actualR);
-    cell.appendChild(rank);
-   }
-   if(r===7){
-    const file=document.createElement("span");
-    file.className="coordinate file";
-    file.textContent="abcdefgh"[actualC];
-    cell.appendChild(file);
-   }
-
-   cell.addEventListener("click",()=>onSquareClick(square));
-   cell.addEventListener("dragover",e=>e.preventDefault());
-   cell.addEventListener("drop",e=>{
-    e.preventDefault();
-    const from=e.dataTransfer.getData("text/plain");
-    if(from)attemptMove(from,square);
-   });
-   board.appendChild(cell);
+    worker.postMessage("uci");
+  } catch (error) {
+    engineFailed = true;
+    setEngineStatus("Δεν βρέθηκε Stockfish", "error");
+    $("statusBox").textContent =
+      "Δεν μπόρεσε να ξεκινήσει το Stockfish. Έλεγξε τη διαδρομή ./engine/stockfish-19-lite-single.js";
+    console.error(error);
   }
- }
 }
 
-function findKing(color,matrix){
- for(let r=0;r<8;r++)for(let c=0;c<8;c++){
-  const p=matrix[r][c];
-  if(p&&p.type==="k"&&p.color===color)return squareName(r,c);
- }
- return null;
-}
+let activeEngineTask = null;
 
-function onSquareClick(square){
- if(viewPly!==null){
-  viewPly=null;
-  renderBoard();
- }
- if(gameEnded||game.game_over())return;
-
- const piece=game.get(square);
-
- if(selectedSquare&&legalMoves.some(m=>m.to===square)){
-  attemptMove(selectedSquare,square);
-  return;
- }
-
- if(piece&&piece.color===game.turn()){
-  selectedSquare=square;
-  legalMoves=game.moves({square,verbose:true});
- }else{
-  selectedSquare=null;
-  legalMoves=[];
- }
- renderBoard();
-}
-
-function attemptMove(from,to){
- if(gameEnded||game.game_over())return false;
- const legal=game.moves({verbose:true}).filter(m=>m.from===from&&m.to===to);
- if(!legal.length){
-  selectedSquare=null;
-  legalMoves=[];
-  renderBoard();
-  return false;
- }
-
- const promotion=legal.find(m=>m.flags.includes("p"));
- if(promotion){
-  showPromotion(from,to);
-  return true;
- }
-
- return commitMove(from,to,"q");
-}
-
-function showPromotion(from,to){
- pendingPromotion={from,to};
- const color=game.turn();
- const choices=["q","r","b","n"];
- $("promotionChoices").innerHTML="";
- choices.forEach(type=>{
-  const btn=document.createElement("button");
-  btn.textContent=PIECES[color][type];
-  btn.addEventListener("click",()=>{
-   $("promotionModal").classList.remove("show");
-   commitMove(from,to,type);
-   pendingPromotion=null;
-  });
-  $("promotionChoices").appendChild(btn);
- });
- $("promotionModal").classList.add("show");
-}
-
-function commitMove(from,to,promotion){
- const before=game.fen();
- let move;
- try{move=game.move({from,to,promotion});}catch(e){move=null}
- if(!move)return false;
-
- const after=game.fen();
- const record={
-  ply:moveRecords.length+1,
-  san:move.san,
-  from:move.from,
-  to:move.to,
-  color:move.color,
-  piece:move.piece,
-  captured:move.captured||null,
-  promotion:move.promotion||null,
-  flags:move.flags,
-  fenBefore:before,
-  fenAfter:after,
-  uci:move.from+move.to+(move.promotion||"")
- };
-
- moveRecords.push(record);
- lastMove={from,to};
- selectedSquare=null;
- legalMoves=[];
- viewPly=null;
- playMoveSound(move);
- updateAll();
- return true;
-}
-
-function undoMove(){
- if(!moveRecords.length||gameEnded)return;
- game.undo();
- moveRecords.pop();
- lastMove=moveRecords.length
-  ?{from:moveRecords[moveRecords.length-1].from,to:moveRecords[moveRecords.length-1].to}
-  :null;
- selectedSquare=null;
- legalMoves=[];
- viewPly=null;
- clockRunning=true;
- lastClockTick=Date.now();
- updateAll();
-}
-
-function resetGame(){
- game.reset();
- moveRecords=[];
- reviewResults=[];
- selectedSquare=null;
- legalMoves=[];
- lastMove=null;
- viewPly=null;
- gameEnded=false;
- whiteTime=timeControl*60;
- blackTime=timeControl*60;
- clockRunning=true;
- lastClockTick=Date.now();
- $("statsSection").classList.remove("show");
- $("reviewMovesSection").classList.remove("show");
- $("reviewState").textContent="Παίξε μια παρτίδα και πάτησε Game Review.";
- $("progressFill").style.width="0%";
- $("reviewButton").disabled=false;
- updateAll();
- toast("Ξεκίνησε νέα παρτίδα!");
-}
-
-function updateAll(){
- renderBoard();
- renderMoveHistory();
- updateStatus();
- updateClocks();
- $("moveCounter").textContent="MOVE "+Math.ceil(moveRecords.length/2);
- $("historyCount").textContent=moveRecords.length+" MOVES";
-}
-
-function renderMoveHistory(){
- const el=$("moves");
- el.innerHTML="";
- if(!moveRecords.length){
-  el.innerHTML='<div class="empty-moves">Οι κινήσεις σου θα εμφανιστούν εδώ.</div>';
-  return;
- }
- for(let i=0;i<moveRecords.length;i+=2){
-  const n=document.createElement("div");
-  n.className="move-number";
-  n.textContent=(Math.floor(i/2)+1)+".";
-  el.appendChild(n);
-
-  for(let j=0;j<2;j++){
-   const rec=moveRecords[i+j];
-   const cell=document.createElement("div");
-   cell.className="move-cell";
-   if(rec){
-    cell.textContent=rec.san;
-    if(viewPly===rec.ply)cell.classList.add("active");
-    cell.addEventListener("click",()=>{
-     viewPly=rec.ply;
-     renderBoard();
-     renderMoveHistory();
-    });
-   }
-   el.appendChild(cell);
-  }
- }
- el.scrollTop=el.scrollHeight;
-}
-
-function updateStatus(){
- let message;
- let iconName="check";
- if(game.in_checkmate()){
-  message="CHECKMATE — "+(game.turn()==="w"?"Νίκη μαύρων":"Νίκη λευκών");
-  clockRunning=false;
-  gameEnded=true;
- }else if(game.in_draw()){
-  message="Ισοπαλία";
-  clockRunning=false;
-  gameEnded=true;
- }else if(game.in_check()){
-  message="Σαχ! Παίζουν "+(game.turn()==="w"?"τα λευκά":"τα μαύρα");
-  iconName="mistake";
- }else{
-  message="Παίζουν "+(game.turn()==="w"?"τα λευκά":"τα μαύρα");
- }
- $("statusText").textContent=message;
- $("statusIcon").innerHTML=icon(iconName);
-}
-
-/* -------------------------------------------------------
-   CLOCK
-------------------------------------------------------- */
-
-function updateClocks(){
- $("whiteClock").textContent=formatTime(whiteTime);
- $("blackClock").textContent=formatTime(blackTime);
- $("whiteClock").classList.toggle("active",game.turn()==="w"&&clockRunning&&!gameEnded);
- $("blackClock").classList.toggle("active",game.turn()==="b"&&clockRunning&&!gameEnded);
- $("whiteClock").classList.toggle("low",whiteTime<=20);
- $("blackClock").classList.toggle("low",blackTime<=20);
-}
-
-function clockTick(){
- const now=Date.now();
- if(clockRunning&&!gameEnded&&moveRecords.length>=0){
-  const elapsed=Math.min((now-lastClockTick)/1000,2);
-  if(game.turn()==="w")whiteTime=Math.max(0,whiteTime-elapsed);
-  else blackTime=Math.max(0,blackTime-elapsed);
-  if(whiteTime<=0||blackTime<=0){
-   clockRunning=false;
-   gameEnded=true;
-   $("statusText").textContent=whiteTime<=0?"Χρόνος λευκών — νίκη μαύρων":"Χρόνος μαύρων — νίκη λευκών";
-   toast($("statusText").textContent);
-  }
- }
- lastClockTick=now;
- updateClocks();
-}
-clockTimer=setInterval(clockTick,200);
-
-/* -------------------------------------------------------
-   SOUND — LOCAL WEB AUDIO
-------------------------------------------------------- */
-
-let audioContext=null;
-function playMoveSound(move){
- if(!soundEnabled)return;
- try{
-  audioContext=audioContext||new(window.AudioContext||window.webkitAudioContext)();
-  const osc=audioContext.createOscillator();
-  const gain=audioContext.createGain();
-  osc.type="sine";
-  osc.frequency.value=move.captured?480:move.flags.includes("k")||move.flags.includes("q")?620:540;
-  gain.gain.setValueAtTime(.055,audioContext.currentTime);
-  gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.09);
-  osc.connect(gain);gain.connect(audioContext.destination);
-  osc.start();osc.stop(audioContext.currentTime+.1);
- }catch(e){}
-}
-function toggleSound(){
- soundEnabled=!soundEnabled;
- $("soundButton").innerHTML=icon(soundEnabled?"sound":"mute");
- toast(soundEnabled?"Ήχος ενεργός":"Ήχος απενεργοποιημένος");
-}
-
-/* -------------------------------------------------------
-   BOARD THEME AND SETTINGS
-------------------------------------------------------- */
-
-const THEMES={
- classic:["#e9edf2","#7890a8"],
- green:["#eeeed2","#769656"],
- wood:["#f0d9b5","#b58863"],
- purple:["#eee5f7","#8e78aa"]
-};
-
-function setTheme(name){
- const colors=THEMES[name]||THEMES.classic;
- document.documentElement.style.setProperty("--board-light",colors[0]);
- document.documentElement.style.setProperty("--board-dark",colors[1]);
-}
-
-function openModal(id){$(id).classList.add("show")}
-function closeModal(id){$(id).classList.remove("show")}
-
-$("settingsButton").addEventListener("click",()=>openModal("settingsModal"));
-document.querySelectorAll("[data-close]").forEach(btn=>{
- btn.addEventListener("click",()=>closeModal(btn.dataset.close));
-});
-
-$("saveSettings").addEventListener("click",()=>{
- const newTime=parseInt($("timeControl").value,10);
- timeControl=newTime;
- $("whiteName").textContent=$("whitePlayerInput").value.trim()||"Λευκά";
- $("blackName").textContent=$("blackPlayerInput").value.trim()||"Μαύρα";
- setTheme($("boardTheme").value);
- closeModal("settingsModal");
- resetGame();
-});
-
-/* -------------------------------------------------------
-   GAME ACTIONS
-------------------------------------------------------- */
-
-$("flipButton").addEventListener("click",()=>{
- flipped=!flipped;
- renderBoard();
-});
-$("undoButton").addEventListener("click",undoMove);
-$("restartButton").addEventListener("click",resetGame);
-$("newGameButton").addEventListener("click",resetGame);
-$("soundButton").addEventListener("click",toggleSound);
-
-function navigateTo(ply){
- viewPly=ply===null?null:Math.max(0,Math.min(moveRecords.length,ply));
- renderBoard();
- renderMoveHistory();
-}
-$("firstMoveButton").addEventListener("click",()=>navigateTo(0));
-$("prevMoveButton").addEventListener("click",()=>{
- navigateTo(viewPly===null?Math.max(0,moveRecords.length-1):viewPly-1);
-});
-$("nextMoveButton").addEventListener("click",()=>{
- navigateTo(viewPly===null?null:viewPly+1);
- if(viewPly===moveRecords.length) viewPly=null;
-});
-$("lastMoveButton").addEventListener("click",()=>navigateTo(null));
-
-$("drawButton").addEventListener("click",()=>{
- if(gameEnded)return;
- if(game.in_threefold_repetition()||game.in_stalemate()||game.insufficient_material()){
-  toast("Η παρτίδα είναι ισόπαλη.");
- }else{
-  toast("Πρόταση ισοπαλίας: συμφωνήστε μεταξύ σας.");
- }
-});
-$("resignButton").addEventListener("click",()=>{
- if(gameEnded)return;
- if(!confirm("Θέλεις να παραιτηθεί ο παίκτης που έχει σειρά;"))return;
- gameEnded=true;clockRunning=false;
- $("statusText").textContent="Παραίτηση — νίκη "+(game.turn()==="w"?"μαύρων":"λευκών");
- updateClocks();
-});
-$("copyPgnButton").addEventListener("click",async()=>{
- const pgn=game.pgn({newline:"\n"});
- try{
-  await navigator.clipboard.writeText(pgn||"");
-  toast("Το PGN αντιγράφηκε!");
- }catch(e){toast("Δεν επιτρέπεται η αντιγραφή από αυτό το περιβάλλον.");}
-});
-
-/* -------------------------------------------------------
-   STOCKFISH WORKER
-------------------------------------------------------- */
-
-function setEngineState(state,message){
- $("engineIndicator").classList.toggle("ready",state==="ready");
- $("engineLabel").textContent=state==="ready"?"READY":state==="loading"?"LOADING":"NOT LOADED";
- $("engineDescription").textContent=message;
-}
-
-function loadEngine(){
- if(engineInitPromise)return engineInitPromise;
-
- engineInitPromise=new Promise((resolve,reject)=>{
-  engineLoading=true;
-  setEngineState("loading","Φόρτωση Stockfish από τον τοπικό φάκελο engine...");
-  try{
-   engine=new Worker("./engine/stockfish-19-lite-single.js");
-  }catch(error){
-   engineLoading=false;
-   setEngineState("error","Δεν βρέθηκε το Stockfish. Έλεγξε το αρχείο engine/stockfish-19-lite-single.js.");
-   reject(error);
-   return;
+function handleEngineLine(line) {
+  if (line === "uciok") {
+    worker.postMessage("isready");
+    return;
   }
 
-  let initialized=false;
-  const timeout=setTimeout(()=>{
-   if(!initialized){
-    setEngineState("error","Το Stockfish δεν απάντησε. Έλεγξε τα αρχεία JS και WASM.");
-    reject(new Error("Stockfish initialization timeout"));
-   }
-  },30000);
+  if (line === "readyok") {
+    engineReady = true;
+    engineFailed = false;
+    setEngineStatus("Stockfish συνδεδεμένο", "ready");
+    $("statusBox").textContent =
+      "Το Stockfish είναι έτοιμο. Ξεκίνα την παρτίδα με την πρώτη κίνηση.";
+    return;
+  }
 
-  engine.onmessage=event=>{
-   const line=String(event.data||"");
-   if(line==="uciok"){
-    engine.postMessage("isready");
-   }
-   if(line==="readyok"&&!initialized){
-    initialized=true;
-    engineReady=true;
-    engineLoading=false;
-    clearTimeout(timeout);
-    setEngineState("ready","Stockfish φορτώθηκε επιτυχώς. Έτοιμο για ανάλυση.");
-    resolve(engine);
-   }
-   const cp=line.match(/\bscore cp (-?\d+)/);
-   const mate=line.match(/\bscore mate (-?\d+)/);
-   if(cp)engineEval=parseInt(cp[1],10);
-   if(mate)engineEval=parseInt(mate[1],10)>0?10000:-10000;
-  };
+  if (!activeEngineTask) return;
 
-  engine.onerror=error=>{
-   setEngineState("error","Σφάλμα φόρτωσης Stockfish. Έλεγξε το WASM αρχείο και τη διαδρομή.");
-   if(!initialized)reject(error);
-  };
+  if (line.startsWith("info ")) {
+    const scoreMatch = line.match(/score (cp|mate) (-?\d+)/);
+    const depthMatch = line.match(/depth (\d+)/);
 
-  engine.postMessage("uci");
- });
- return engineInitPromise;
-}
-
-function waitEngineReady(){
- return new Promise((resolve,reject)=>{
-  if(!engine){reject(new Error("Engine not loaded"));return;}
-  const timeout=setTimeout(()=>reject(new Error("Engine ready timeout")),15000);
-  const oldHandler=engine.onmessage;
-  const handler=event=>{
-   if(String(event.data)==="readyok"){
-    clearTimeout(timeout);
-    engine.onmessage=oldHandler;
-    resolve();
-   }else if(oldHandler){
-    oldHandler(event);
-   }
-  };
-  engine.onmessage=handler;
-  engine.postMessage("isready");
- });
-}
-
-function analyzePosition(fen,depth=12){
- return new Promise(async(resolve,reject)=>{
-  try{
-   await waitEngineReady();
-   engineEval=0;
-   let finished=false;
-   const oldHandler=engine.onmessage;
-   const timeout=setTimeout(()=>{
-    if(finished)return;
-    finished=true;
-    engine.onmessage=oldHandler;
-    reject(new Error("Η ανάλυση άργησε υπερβολικά."));
-   },60000);
-
-   engine.onmessage=event=>{
-    const line=String(event.data||"");
-    const cp=line.match(/\bscore cp (-?\d+)/);
-    const mate=line.match(/\bscore mate (-?\d+)/);
-    if(cp)engineEval=parseInt(cp[1],10);
-    if(mate)engineEval=parseInt(mate[1],10)>0?10000:-10000;
-
-    if(line.startsWith("bestmove")){
-     if(finished)return;
-     finished=true;
-     clearTimeout(timeout);
-     engine.onmessage=oldHandler;
-     const best=line.split(/\s+/)[1]||null;
-     resolve({score:engineEval,bestMove:best});
+    if (scoreMatch) {
+      activeEngineTask.scoreType = scoreMatch[1];
+      activeEngineTask.score = Number(scoreMatch[2]);
     }
-   };
 
-   engine.postMessage("position fen "+fen);
-   engine.postMessage("go depth "+depth);
-  }catch(error){reject(error);}
- });
-}
-
-/* -------------------------------------------------------
-   GAME REVIEW
-------------------------------------------------------- */
-
-function classifyMove(loss,bestMatch,record,evalBefore,evalAfter){
- if(bestMatch)return QUALITY.best;
- if(loss<=12)return QUALITY.excellent;
- if(loss<=35)return QUALITY.good;
- if(loss<=80)return QUALITY.inaccuracy;
- if(loss<=180)return QUALITY.mistake;
- return QUALITY.blunder;
-}
-
-function accuracyFromLoss(total,count){
- if(!count)return 100;
- const avg=total/count;
- return Math.max(0,Math.min(100,Math.round(103*Math.exp(-avg/190)-3)));
-}
-
-function formatEval(cp){
- if(cp>=9900)return "+M";
- if(cp<=-9900)return "-M";
- const n=cp/100;
- return (n>0?"+":"")+n.toFixed(1);
-}
-
-async function startReview(){
- if(!moveRecords.length){
-  toast("Παίξε πρώτα μερικές κινήσεις!");
-  return;
- }
- if(gameEnded&&moveRecords.length===0)return;
-
- $("reviewButton").disabled=true;
- $("reviewState").textContent="Φόρτωση μηχανής...";
- $("progressFill").style.width="0%";
-
- try{
-  await loadEngine();
-  const results=[];
-  let whiteLoss=0,blackLoss=0,whiteCount=0,blackCount=0;
-  let whiteBrilliant=0,blackBrilliant=0;
-  const evaluations=[0];
-
-  for(let i=0;i<moveRecords.length;i++){
-   const rec=moveRecords[i];
-   $("reviewState").textContent="Ανάλυση κίνησης "+(i+1)+" από "+moveRecords.length+"...";
-
-   const before=await analyzePosition(rec.fenBefore,12);
-   const after=await analyzePosition(rec.fenAfter,12);
-
-   // Stockfish cp score is from the perspective of the side to move.
-   const beforeForMover=rec.color==="w"?before.score:-before.score;
-   const afterForMover=rec.color==="w"?-after.score:after.score;
-   const loss=Math.max(0,beforeForMover-afterForMover);
-   const bestMatch=before.bestMove===rec.uci;
-
-   let quality=classifyMove(loss,bestMatch,rec,beforeForMover,afterForMover);
-
-   // Conservative local heuristic: this is not Chess.com's proprietary classification.
-   const materialValue={p:1,n:3,b:3,r:5,q:9,k:0};
-   const capturedValue=rec.captured?materialValue[rec.captured]:0;
-   const movingValue=materialValue[rec.piece]||0;
-   const apparentSacrifice=rec.captured&&movingValue>capturedValue&&loss<=12&&!bestMatch;
-
-   if(apparentSacrifice){
-    quality=QUALITY.brilliant;
-    if(rec.color==="w")whiteBrilliant++;
-    else blackBrilliant++;
-   }
-
-   if(rec.color==="w"){whiteLoss+=loss;whiteCount++;}
-   else{blackLoss+=loss;blackCount++;}
-
-   results.push({
-    ...rec,loss,quality,bestMatch,
-    evaluation:afterForMover,
-    bestMove:before.bestMove
-   });
-
-   evaluations.push(afterForMover);
-   $("progressFill").style.width=Math.round((i+1)/moveRecords.length*100)+"%";
+    if (depthMatch) {
+      activeEngineTask.depth = Number(depthMatch[1]);
+    }
   }
 
-  reviewResults=results;
-  const whiteAcc=accuracyFromLoss(whiteLoss,whiteCount);
-  const blackAcc=accuracyFromLoss(blackLoss,blackCount);
+  if (line.startsWith("bestmove ")) {
+    const best = line.split(/\s+/)[1];
 
-  $("whiteAccuracy").textContent=whiteAcc+"%";
-  $("blackAccuracy").textContent=blackAcc+"%";
-  $("whiteAccuracySmall").textContent=whiteAcc+"%";
-  $("blackAccuracySmall").textContent=blackAcc+"%";
-  $("whiteAccuracyBar").style.width=whiteAcc+"%";
-  $("blackAccuracyBar").style.width=blackAcc+"%";
-  $("whiteBrilliants").textContent=whiteBrilliant;
-  $("blackBrilliants").textContent=blackBrilliant;
+    const task = activeEngineTask;
+    activeEngineTask = null;
+    engineBusy = false;
 
-  renderReviewRows(results);
-  drawEvaluationGraph(evaluations);
-
-  $("statsSection").classList.add("show");
-  $("reviewMovesSection").classList.add("show");
-  $("reviewState").textContent="Η ανάλυση ολοκληρώθηκε!";
-  toast("Το Game Review ολοκληρώθηκε!");
- }catch(error){
-  console.error(error);
-  $("reviewState").textContent="Αποτυχία ανάλυσης: "+error.message;
-  toast("Δεν ολοκληρώθηκε η ανάλυση. Έλεγξε το Stockfish.");
- }finally{
-  $("reviewButton").disabled=false;
- }
+    if (task && task.resolve) {
+      task.resolve({
+        bestmove: best,
+        scoreType: task.scoreType || "cp",
+        score: task.score ?? 0,
+        depth: task.depth || 0
+      });
+    }
+  }
 }
 
-function renderReviewRows(results){
- const list=$("reviewList");
- list.innerHTML="";
- results.forEach((rec,index)=>{
-  const row=document.createElement("div");
-  row.className="review-row";
-  row.innerHTML=
-   `<span class="number">${Math.floor(index/2)+1}${index%2===0?".":"..."}</span>`+
-   `<span class="san">${safeText(rec.san)}</span>`+
-   `<span class="quality ${rec.quality.className}">${icon(rec.quality.icon)}${rec.quality.name}</span>`+
-   `<span class="eval">${formatEval(rec.evaluation)}</span>`;
+function engineSearch(fen, depth) {
+  if (!engineReady || engineFailed || !worker) {
+    return Promise.reject(new Error("Το Stockfish δεν είναι διαθέσιμο."));
+  }
 
-  row.addEventListener("click",()=>{
-   viewPly=rec.ply;
-   renderBoard();
-   renderMoveHistory();
+  const run = () => new Promise((resolve, reject) => {
+    if (activeEngineTask) {
+      reject(new Error("Το Stockfish εκτελεί ήδη ανάλυση."));
+      return;
+    }
+
+    engineBusy = true;
+    activeEngineTask = {
+      resolve,
+      reject,
+      scoreType:"cp",
+      score:0,
+      depth:0
+    };
+
+    worker.postMessage("stop");
+    worker.postMessage("position fen " + fen);
+    worker.postMessage("go depth " + depth);
   });
-  list.appendChild(row);
- });
+
+  const result = engineQueue.then(run, run);
+  engineQueue = result.catch(() => {});
+  return result;
 }
 
-function drawEvaluationGraph(values){
- const canvas=$("evalGraph");
- const rect=canvas.getBoundingClientRect();
- const ratio=window.devicePixelRatio||1;
- canvas.width=Math.max(1,Math.floor(rect.width*ratio));
- canvas.height=Math.max(1,Math.floor(rect.height*ratio));
- const ctx=canvas.getContext("2d");
- ctx.scale(ratio,ratio);
+function scoreToWhite(result, fen) {
+  let score;
 
- const w=rect.width,h=rect.height;
- ctx.clearRect(0,0,w,h);
- ctx.fillStyle="#0d1520";
- ctx.fillRect(0,0,w,h);
+  if (result.scoreType === "mate") {
+    score = result.score > 0 ? 10000 : -10000;
+  } else {
+    score = result.score;
+  }
 
- const max=800;
- const yFor=value=>{
-  const clamped=Math.max(-max,Math.min(max,value));
-  return h/2-(clamped/max)*(h/2-9);
- };
-
- ctx.strokeStyle="#39485a";
- ctx.lineWidth=1;
- ctx.setLineDash([4,4]);
- ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();
- ctx.setLineDash([]);
-
- if(values.length<2)return;
- const points=values.map((v,i)=>({
-  x:i/(values.length-1)*w,y:yFor(v)
- }));
-
- ctx.beginPath();
- ctx.moveTo(points[0].x,h/2);
- points.forEach(p=>ctx.lineTo(p.x,p.y));
- ctx.lineTo(points[points.length-1].x,h/2);
- ctx.closePath();
- ctx.fillStyle="#79d9a922";
- ctx.fill();
-
- ctx.beginPath();
- points.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));
- ctx.strokeStyle="#79d9a9";
- ctx.lineWidth=2;
- ctx.stroke();
-
- points.forEach(p=>{
-  ctx.beginPath();ctx.arc(p.x,p.y,2.4,0,Math.PI*2);
-  ctx.fillStyle="#b6f0d0";ctx.fill();
- });
+  const sideToMove = fen.split(" ")[1];
+  return sideToMove === "w" ? score : -score;
 }
 
 /* -------------------------------------------------------
-   REVIEW BUTTON AND STARTUP
+   ΣΚΑΚΙΕΡΑ
 ------------------------------------------------------- */
 
-$("reviewButton").addEventListener("click",startReview);
+function renderBoard() {
+  const boardEl = $("board");
+  boardEl.innerHTML = "";
 
-window.addEventListener("resize",()=>{
- if(reviewResults.length){
-  drawEvaluationGraph([0,...reviewResults.map(r=>r.evaluation)]);
- }
-});
+  const position = game.board();
+  const files = orientation === "w"
+    ? ["a","b","c","d","e","f","g","h"]
+    : ["h","g","f","e","d","c","b","a"];
 
-document.addEventListener("keydown",event=>{
- if(event.key==="Escape"){
-  $("settingsModal").classList.remove("show");
-  $("promotionModal").classList.remove("show");
-  pendingPromotion=null;
- }
- if(event.key==="ArrowLeft"&&!$("settingsModal").classList.contains("show")){
-  navigateTo(viewPly===null?Math.max(0,moveRecords.length-1):viewPly-1);
- }
- if(event.key==="ArrowRight"&&!$("settingsModal").classList.contains("show")){
-  if(viewPly!==null){
-   const next=viewPly+1;
-   navigateTo(next>=moveRecords.length?null:next);
+  const ranks = orientation === "w"
+    ? [0,1,2,3,4,5,6,7]
+    : [7,6,5,4,3,2,1,0];
+
+  for (const r of ranks) {
+    for (const c of files) {
+      const fileIndex = c.charCodeAt(0) - 97;
+      const squareName = c + (8-r);
+      const piece = position[r][fileIndex];
+
+      const square = document.createElement("div");
+      square.className =
+        "square " + ((r + fileIndex) % 2 === 0 ? "light" : "dark");
+      square.dataset.square = squareName;
+
+      if (lastMove &&
+          (lastMove.from === squareName || lastMove.to === squareName)) {
+        square.classList.add("last");
+      }
+
+      if (selectedSquare === squareName) {
+        square.classList.add("selected");
+      }
+
+      if (hintMove &&
+          (hintMove.from === squareName || hintMove.to === squareName)) {
+        square.style.boxShadow = "inset 0 0 0 4px #e6c45b";
+      }
+
+      if (piece && piece.type === "k" &&
+          piece.color === game.turn() && game.in_check()) {
+        square.classList.add("check");
+      }
+
+      if (c === files[0]) {
+        const rank = document.createElement("span");
+        rank.className = "coord rank";
+        rank.textContent = squareName[1];
+        square.appendChild(rank);
+      }
+
+      if (r === ranks[ranks.length-1]) {
+        const file = document.createElement("span");
+        file.className = "coord file";
+        file.textContent = c;
+        square.appendChild(file);
+      }
+
+      if (piece) {
+        const pieceEl = document.createElement("span");
+        pieceEl.className = "piece " +
+          (piece.color === "w" ? "white" : "black");
+        pieceEl.textContent = PIECES[piece.color][piece.type.toUpperCase()];
+        pieceEl.draggable = !gameOver &&
+          !isEngineTurn() &&
+          piece.color === game.turn();
+
+        pieceEl.addEventListener("dragstart", event => {
+          if (gameOver || isEngineTurn()) {
+            event.preventDefault();
+            return;
+          }
+          selectedSquare = squareName;
+          legalTargets = game.moves({
+            square:squareName,
+            verbose:true
+          });
+          event.dataTransfer.setData("text/plain", squareName);
+          renderBoard();
+        });
+
+        square.appendChild(pieceEl);
+      }
+
+      const target = legalTargets.find(m => m.to === squareName);
+      if (target) {
+        const marker = document.createElement("span");
+        marker.className = target.captured ? "capture-dot" : "move-dot";
+        square.appendChild(marker);
+      }
+
+      square.addEventListener("click", () => handleSquareClick(squareName));
+
+      square.addEventListener("dragover", event => event.preventDefault());
+
+      square.addEventListener("drop", event => {
+        event.preventDefault();
+        const from = event.dataTransfer.getData("text/plain");
+        if (from) attemptMove(from, squareName);
+      });
+
+      boardEl.appendChild(square);
+    }
   }
- }
+
+  updatePlayerLabels();
+}
+
+function handleSquareClick(square) {
+  if (gameOver || isEngineTurn()) return;
+
+  const piece = game.get(square);
+
+  if (selectedSquare) {
+    if (selectedSquare === square) {
+      selectedSquare = null;
+      legalTargets = [];
+      renderBoard();
+      return;
+    }
+
+    const validTarget = legalTargets.some(m => m.to === square);
+
+    if (validTarget) {
+      attemptMove(selectedSquare, square);
+      return;
+    }
+
+    if (piece && piece.color === game.turn()) {
+      selectSquare(square);
+      return;
+    }
+
+    selectedSquare = null;
+    legalTargets = [];
+    renderBoard();
+    return;
+  }
+
+  if (piece && piece.color === game.turn()) {
+    selectSquare(square);
+  }
+}
+
+function selectSquare(square) {
+  selectedSquare = square;
+  legalTargets = game.moves({ square, verbose:true });
+  renderBoard();
+}
+
+/* -------------------------------------------------------
+   ΚΙΝΗΣΕΙΣ
+------------------------------------------------------- */
+
+function isEngineTurn() {
+  return mode === "engine" && game.turn() === "b";
+}
+
+function attemptMove(from, to) {
+  if (gameOver || isEngineTurn()) return;
+
+  const movingPiece = game.get(from);
+  if (!movingPiece || movingPiece.color !== game.turn()) return;
+
+  const possible = game.moves({ square:from, verbose:true });
+  const candidate = possible.find(m => m.to === to);
+
+  if (!candidate) {
+    selectedSquare = null;
+    legalTargets = [];
+    renderBoard();
+    return;
+  }
+
+  if (candidate.flags.includes("p")) {
+    pendingPromotion = {from,to};
+    showPromotionPicker();
+    return;
+  }
+
+  makeMove(from, to, "q");
+}
+
+function showPromotionPicker() {
+  const choice = prompt("Προαγωγή πιονιού: γράψε q για βασίλισσα, r για πύργο, b για αξιωματικό ή n για ίππο.", "q");
+  const promotion = ["q","r","b","n"].includes((choice || "q").toLowerCase())
+    ? choice.toLowerCase()
+    : "q";
+
+  if (pendingPromotion) {
+    makeMove(pendingPromotion.from, pendingPromotion.to, promotion);
+    pendingPromotion = null;
+  }
+}
+
+async function makeMove(from, to, promotion) {
+  if (gameOver) return;
+
+  const beforeFen = game.fen();
+  const beforeEval = positionEval;
+  const beforeMoves = game.moves().length;
+  const mover = game.turn();
+
+  let move;
+
+  try {
+    move = game.move({from,to,promotion});
+  } catch (error) {
+    move = null;
+  }
+
+  if (!move) return;
+
+  if (!started) startClock();
+
+  selectedSquare = null;
+  legalTargets = [];
+  hintMove = null;
+  lastMove = {from:move.from,to:move.to};
+
+  playSound(move);
+
+  const record = {
+    san:move.san,
+    color:mover,
+    classification:null,
+    evaluation:null,
+    fen:game.fen()
+  };
+
+  moveRecords.push(record);
+
+  if ($("autoRotate").checked) {
+    orientation = orientation === "w" ? "b" : "w";
+  }
+
+  renderBoard();
+  renderMoves();
+  updateGameInfo();
+
+  const token = ++analysisToken;
+
+  $("statusBox").textContent = "Το Stockfish αναλύει την τελευταία κίνηση...";
+
+  try {
+    const result = await engineSearch(
+      game.fen(),
+      Number($("depthSelect").value)
+    );
+
+    if (token !== analysisToken) return;
+
+    const afterEval = scoreToWhite(result, game.fen());
+    positionEval = afterEval;
+
+    record.evaluation = afterEval;
+    record.classification = classifyMove(
+      beforeEval,
+      afterEval,
+      mover,
+      beforeMoves,
+      move
+    );
+
+    updateEvaluation(afterEval);
+    renderMoves();
+
+    $("statusBox").textContent =
+      "Ανάλυση ολοκληρώθηκε · βάθος " + result.depth + ".";
+
+  } catch (error) {
+    console.error(error);
+    $("statusBox").textContent =
+      "Η κίνηση καταγράφηκε, αλλά δεν ολοκληρώθηκε η ανάλυση Stockfish.";
+  }
+
+  if (game.game_over()) {
+    finishGame();
+    return;
+  }
+
+  if (mode === "engine" && game.turn() === "b" && !gameOver) {
+    await engineMove();
+  }
+}
+
+function classifyMove(before, after, mover, legalCount, move) {
+  const loss = mover === "w"
+    ? before - after
+    : after - before;
+
+  if (legalCount === 1) return "forced";
+
+  if (before >= 300 && after < 100 && mover === "w") {
+    return "missed";
+  }
+
+  if (before <= -300 && after > -100 && mover === "b") {
+    return "missed";
+  }
+
+  if (loss <= 10) return "best";
+  if (loss <= 25) return "excellent";
+  if (loss <= 50) return "good";
+  if (loss <= 100) return "inaccuracy";
+  if (loss <= 200) return "mistake";
+  return "blunder";
+}
+
+/* -------------------------------------------------------
+   ΚΙΝΗΣΗ ΥΠΟΛΟΓΙΣΤΗ
+------------------------------------------------------- */
+
+async function engineMove() {
+  if (gameOver || !engineReady) return;
+
+  $("statusBox").textContent = "Το Stockfish σκέφτεται...";
+  $("gameState").textContent = "Σκέψη υπολογιστή...";
+
+  const beforeEval = positionEval;
+  const beforeMoves = game.moves().length;
+  const mover = game.turn();
+
+  try {
+    const result = await engineSearch(
+      game.fen(),
+      Number($("difficulty").value)
+    );
+
+    if (gameOver) return;
+
+    if (!result.bestmove || result.bestmove === "(none)") {
+      finishGame();
+      return;
+    }
+
+    const from = result.bestmove.slice(0,2);
+    const to = result.bestmove.slice(2,4);
+    const promotion = result.bestmove.length > 4
+      ? result.bestmove[4]
+      : "q";
+
+    const move = game.move({from,to,promotion});
+
+    if (!move) {
+      $("statusBox").textContent =
+        "Το Stockfish επέστρεψε μη έγκυρη κίνηση.";
+      return;
+    }
+
+    playSound(move);
+
+    const record = {
+      san:move.san,
+      color:mover,
+      classification:null,
+      evaluation:null,
+      fen:game.fen()
+    };
+
+    moveRecords.push(record);
+    lastMove = {from:move.from,to:move.to};
+
+    if ($("autoRotate").checked) {
+      orientation = orientation === "w" ? "b" : "w";
+    }
+
+    renderBoard();
+    renderMoves();
+    updateGameInfo();
+
+    const after = await engineSearch(
+      game.fen(),
+      Number($("depthSelect").value)
+    );
+
+    positionEval = scoreToWhite(after, game.fen());
+    record.evaluation = positionEval;
+    record.classification = classifyMove(
+      beforeEval,
+      positionEval,
+      mover,
+      beforeMoves,
+      move
+    );
+
+    updateEvaluation(positionEval);
+    renderMoves();
+
+    if (game.game_over()) finishGame();
+    else $("statusBox").textContent = "Η σειρά σου.";
+
+  } catch (error) {
+    console.error(error);
+    $("statusBox").textContent =
+      "Δεν μπόρεσε να ολοκληρωθεί η κίνηση του Stockfish.";
+  }
+}
+
+/* -------------------------------------------------------
+   ΧΡΟΝΟΜΕΤΡΑ
+------------------------------------------------------- */
+
+function startClock() {
+  if (started || initialTime === 0) {
+    started = true;
+    return;
+  }
+
+  started = true;
+  updateClocks();
+
+  clockInterval = setInterval(() => {
+    if (gameOver) return;
+
+    if (game.turn() === "w") whiteTime--;
+    else blackTime--;
+
+    updateClocks();
+
+    if (whiteTime <= 0) {
+      whiteTime = 0;
+      finishByTime("Μαύρα");
+    }
+
+    if (blackTime <= 0) {
+      blackTime = 0;
+      finishByTime("Λευκά");
+    }
+  },1000);
+}
+
+function formatTime(seconds) {
+  seconds = Math.max(0,seconds);
+  const minutes = Math.floor(seconds/60);
+  const secs = seconds%60;
+  return String(minutes).padStart(2,"0") + ":" +
+    String(secs).padStart(2,"0");
+}
+
+function updateClocks() {
+  const topIsWhite = orientation === "b";
+
+  const topClock = topIsWhite ? blackTime : whiteTime;
+  const bottomClock = topIsWhite ? whiteTime : blackTime;
+
+  $("topClock").textContent = formatTime(topClock);
+  $("bottomClock").textContent = formatTime(bottomClock);
+
+  $("topClock").classList.toggle(
+    "active",
+    started && !gameOver &&
+    (orientation === "w" ? game.turn() === "b" : game.turn() === "w")
+  );
+
+  $("bottomClock").classList.toggle(
+    "active",
+    started && !gameOver &&
+    (orientation === "w" ? game.turn() === "w" : game.turn() === "b")
+  );
+}
+
+function finishByTime(winner) {
+  gameOver = true;
+  clearInterval(clockInterval);
+  showModal("Τέλος χρόνου", winner + " κερδίζουν!");
+}
+
+/* -------------------------------------------------------
+   ΙΣΤΟΡΙΚΟ ΚΑΙ ΑΞΙΟΛΟΓΗΣΗ
+------------------------------------------------------- */
+
+function renderMoves() {
+  const container = $("moves");
+  container.innerHTML = "";
+
+  if (!moveRecords.length) {
+    container.innerHTML =
+      '<div style="padding:15px;color:var(--muted);font-size:12px;text-align:center">Οι κινήσεις θα εμφανιστούν εδώ.</div>';
+    $("moveCount").textContent = "0 κινήσεις";
+    return;
+  }
+
+  for (let i=0; i<moveRecords.length; i+=2) {
+    const row = document.createElement("div");
+    row.className = "move-row";
+
+    const number = document.createElement("div");
+    number.className = "move-number";
+    number.textContent = (Math.floor(i/2)+1) + ".";
+
+    const white = createMoveCell(moveRecords[i], i);
+    const black = moveRecords[i+1]
+      ? createMoveCell(moveRecords[i+1], i+1)
+      : document.createElement("div");
+
+    row.append(number,white,black);
+    container.appendChild(row);
+  }
+
+  container.scrollTop = container.scrollHeight;
+  $("moveCount").textContent =
+    moveRecords.length + " κινήσεις";
+}
+
+function createMoveCell(record,index) {
+  const cell = document.createElement("div");
+  cell.className = "move-cell";
+
+  if (index === moveRecords.length-1) {
+    cell.classList.add("current");
+  }
+
+  const san = document.createElement("span");
+  san.className = "move-san";
+  san.textContent = record.san;
+  cell.appendChild(san);
+
+  if (record.classification &&
+      CLASSIFICATIONS[record.classification]) {
+    const info = CLASSIFICATIONS[record.classification];
+    const badge = document.createElement("span");
+    badge.className = "badge " + info.css;
+    badge.textContent = info.symbol;
+    badge.title = info.name;
+    cell.appendChild(badge);
+  }
+
+  return cell;
+}
+
+function updateEvaluation(cp) {
+  const clamped = Math.max(-1000,Math.min(1000,cp));
+  const blackHeight = 50 + (clamped/1000)*45;
+
+  $("evalBlack").style.height = blackHeight + "%";
+
+  let label;
+  if (Math.abs(cp) >= 9000) {
+    label = cp > 0 ? "Λευκά: ματ" : "Μαύρα: ματ";
+  } else {
+    label = (cp > 0 ? "+" : "") + (cp/100).toFixed(2);
+  }
+
+  $("evalText").textContent = label;
+  $("evalBest").textContent =
+    cp > 50 ? "Πλεονέκτημα λευκών" :
+    cp < -50 ? "Πλεονέκτημα μαύρων" :
+    "Ισορροπημένη θέση";
+}
+
+/* -------------------------------------------------------
+   ΠΑΙΚΤΕΣ ΚΑΙ ΚΑΤΑΣΤΑΣΗ
+------------------------------------------------------- */
+
+function updatePlayerLabels() {
+  if (mode === "local") {
+    $("topName").textContent = orientation === "w" ? "Μαύρα" : "Λευκά";
+    $("bottomName").textContent = orientation === "w" ? "Λευκά" : "Μαύρα";
+    $("topSub").textContent = orientation === "w" ? "Παίκτης 2" : "Παίκτης 1";
+    $("bottomSub").textContent = orientation === "w" ? "Παίκτης 1" : "Παίκτης 2";
+    $("topAvatar").textContent = orientation === "w" ? "♟" : "♙";
+    $("bottomAvatar").textContent = orientation === "w" ? "♙" : "♟";
+  } else {
+    $("topName").textContent = orientation === "w" ? "Stockfish" : "Εσύ";
+    $("bottomName").textContent = orientation === "w" ? "Εσύ" : "Stockfish";
+    $("topSub").textContent = "Υπολογιστής";
+    $("bottomSub").textContent = "Παίκτης";
+    $("topAvatar").textContent = orientation === "w" ? "♟" : "♙";
+    $("bottomAvatar").textContent = orientation === "w" ? "♙" : "♟";
+  }
+
+  updateClocks();
+}
+
+function updateGameInfo() {
+  $("turnText").textContent =
+    "Σειρά: " + (game.turn() === "w" ? "Λευκά" : "Μαύρα");
+
+  $("gameState").textContent = game.in_check()
+    ? "Σαχ!"
+    : started ? "Παρτίδα σε εξέλιξη" : "Έτοιμο";
+
+  updatePlayerLabels();
+}
+
+function finishGame() {
+  if (gameOver) return;
+
+  gameOver = true;
+  clearInterval(clockInterval);
+
+  let title = "Τέλος παρτίδας";
+  let message = "";
+
+  if (game.in_checkmate()) {
+    title = "Ματ!";
+    message = (game.turn() === "w" ? "Μαύρα" : "Λευκά") + " κερδίζουν!";
+  } else if (game.in_stalemate()) {
+    message = "Πατ — η παρτίδα είναι ισόπαλη.";
+  } else if (game.in_threefold_repetition()) {
+    message = "Ισοπαλία λόγω τριπλής επανάληψης.";
+  } else if (game.insufficient_material()) {
+    message = "Ισοπαλία λόγω ανεπαρκούς υλικού.";
+  } else if (game.in_draw()) {
+    message = "Η παρτίδα έληξε ισόπαλη.";
+  }
+
+  showModal(title,message);
+}
+
+function showModal(title,message) {
+  $("modalTitle").textContent = title;
+  $("modalText").textContent = message;
+  $("modal").classList.add("show");
+}
+
+/* -------------------------------------------------------
+   ΝΕΑ ΠΑΡΤΙΔΑ / ΑΝΑΙΡΕΣΗ
+------------------------------------------------------- */
+
+function newGame() {
+  game.reset();
+
+  clearInterval(clockInterval);
+  clockInterval = null;
+
+  initialTime = Number($("timeControl").value);
+  whiteTime = initialTime;
+  blackTime = initialTime;
+
+  started = false;
+  gameOver = false;
+  orientation = "w";
+  selectedSquare = null;
+  legalTargets = [];
+  lastMove = null;
+  hintMove = null;
+  pendingPromotion = null;
+  positionEval = 0;
+  moveRecords = [];
+
+  analysisToken++;
+
+  $("modal").classList.remove("show");
+  $("statusBox").textContent =
+    "Νέα παρτίδα. Το χρονόμετρο θα ξεκινήσει με την πρώτη κίνηση.";
+
+  updateEvaluation(0);
+  renderBoard();
+  renderMoves();
+  updateGameInfo();
+  updateClocks();
+
+  if (worker && engineReady) {
+    worker.postMessage("ucinewgame");
+    worker.postMessage("isready");
+
+    engineSearch(game.fen(),Number($("depthSelect").value))
+      .then(result => {
+        positionEval = scoreToWhite(result,game.fen());
+        updateEvaluation(positionEval);
+      })
+      .catch(console.error);
+  }
+
+  if (mode === "engine" && !engineReady) {
+    $("statusBox").textContent =
+      "Περιμένουμε να φορτωθεί το Stockfish.";
+  }
+}
+
+function undoMove() {
+  if (gameOver && !game.history().length) return;
+
+  clearInterval(clockInterval);
+  clockInterval = null;
+  gameOver = false;
+  $("modal").classList.remove("show");
+
+  if (!game.history().length) return;
+
+  game.undo();
+  moveRecords.pop();
+
+  if (mode === "engine" && game.turn() === "b" &&
+      game.history().length) {
+    game.undo();
+    moveRecords.pop();
+  }
+
+  started = game.history().length > 0;
+  selectedSquare = null;
+  legalTargets = [];
+  hintMove = null;
+
+  const history = game.history({verbose:true});
+  const last = history[history.length-1];
+  lastMove = last ? {from:last.from,to:last.to} : null;
+
+  if (started && initialTime > 0) {
+    clockInterval = setInterval(() => {
+      if (gameOver) return;
+
+      if (game.turn() === "w") whiteTime--;
+      else blackTime--;
+
+      updateClocks();
+
+      if (whiteTime <= 0) finishByTime("Μαύρα");
+      if (blackTime <= 0) finishByTime("Λευκά");
+    },1000);
+  }
+
+  renderBoard();
+  renderMoves();
+  updateGameInfo();
+
+  engineSearch(game.fen(),Number($("depthSelect").value))
+    .then(result => {
+      positionEval = scoreToWhite(result,game.fen());
+      updateEvaluation(positionEval);
+    })
+    .catch(console.error);
+}
+
+/* -------------------------------------------------------
+   ΥΠΟΔΕΙΞΗ
+------------------------------------------------------- */
+
+async function getHint() {
+  if (gameOver || !engineReady || isEngineTurn()) return;
+
+  $("hintBtn").disabled = true;
+  $("statusBox").textContent = "Αναζητώ την καλύτερη κίνηση...";
+
+  try {
+    const result = await engineSearch(
+      game.fen(),
+      Number($("depthSelect").value)
+    );
+
+    if (!result.bestmove || result.bestmove === "(none)") return;
+
+    hintMove = {
+      from:result.bestmove.slice(0,2),
+      to:result.bestmove.slice(2,4)
+    };
+
+    renderBoard();
+    $("statusBox").textContent =
+      "Υπόδειξη: " + hintMove.from + " → " + hintMove.to;
+
+  } catch (error) {
+    $("statusBox").textContent = "Δεν ήταν δυνατή η υπόδειξη.";
+  }
+
+  $("hintBtn").disabled = false;
+}
+
+/* -------------------------------------------------------
+   ΗΧΟΣ
+------------------------------------------------------- */
+
+function playSound(move) {
+  if (!soundEnabled) return;
+
+  try {
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+
+    const context = new AudioContextClass();
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+
+    oscillator.frequency.value =
+      move.flags.includes("c") || move.flags.includes("e")
+        ? 260 : 420;
+
+    gain.gain.setValueAtTime(.07,context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(
+      .001,context.currentTime+.09
+    );
+
+    oscillator.start();
+    oscillator.stop(context.currentTime+.09);
+    oscillator.onended = () => context.close();
+  } catch (error) {
+    console.warn("Audio unavailable",error);
+  }
+}
+
+/* -------------------------------------------------------
+   PGN
+------------------------------------------------------- */
+
+function getPGN() {
+  return game.pgn({
+    max_width:80,
+    newline_char:"\n"
+  });
+}
+
+async function copyPGN() {
+  const pgn = getPGN();
+
+  try {
+    await navigator.clipboard.writeText(pgn);
+    $("statusBox").textContent = "Το PGN αντιγράφηκε.";
+  } catch (error) {
+    $("statusBox").textContent =
+      "Δεν επιτράπηκε η αντιγραφή από τον browser.";
+  }
+}
+
+function downloadPGN() {
+  const pgn = getPGN();
+  const blob = new Blob([pgn],{type:"text/plain"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+
+  a.href = url;
+  a.download = "grandmaster-chess-" +
+    new Date().toISOString().slice(0,10) + ".pgn";
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  URL.revokeObjectURL(url);
+}
+
+/* -------------------------------------------------------
+   ΚΟΥΜΠΙΑ
+------------------------------------------------------- */
+
+$("newBtn").addEventListener("click",newGame);
+$("modalNewBtn").addEventListener("click",newGame);
+$("modalCloseBtn").addEventListener("click",() => {
+  $("modal").classList.remove("show");
 });
 
-updateAll();
-updateClocks();
-setTheme("classic");
+$("undoBtn").addEventListener("click",undoMove);
+$("hintBtn").addEventListener("click",getHint);
+
+$("flipBtn").addEventListener("click",() => {
+  orientation = orientation === "w" ? "b" : "w";
+  renderBoard();
+  updateClocks();
+});
+
+$("soundBtn").addEventListener("click",() => {
+  soundEnabled = !soundEnabled;
+  $("soundBtn").textContent =
+    soundEnabled ? "♫ Ήχος: ON" : "♫ Ήχος: OFF";
+});
+
+$("localMode").addEventListener("click",() => {
+  mode = "local";
+  $("localMode").classList.add("active");
+  $("engineMode").classList.remove("active");
+  newGame();
+});
+
+$("engineMode").addEventListener("click",() => {
+  mode = "engine";
+  $("engineMode").classList.add("active");
+  $("localMode").classList.remove("active");
+  newGame();
+});
+
+$("timeControl").addEventListener("change",newGame);
+$("copyPgnBtn").addEventListener("click",copyPGN);
+$("downloadPgnBtn").addEventListener("click",downloadPGN);
+
+$("drawBtn").addEventListener("click",() => {
+  if (gameOver || !game.history().length) return;
+
+  if (confirm("Να συμφωνήσουμε σε ισοπαλία;")) {
+    gameOver = true;
+    clearInterval(clockInterval);
+    showModal("Ισοπαλία","Η παρτίδα ολοκληρώθηκε με συμφωνία.");
+  }
+});
+
+$("resignBtn").addEventListener("click",() => {
+  if (gameOver || !game.history().length) return;
+
+  if (confirm("Θέλεις σίγουρα να παραιτηθείς;")) {
+    const winner = game.turn() === "w" ? "Μαύρα" : "Λευκά";
+    gameOver = true;
+    clearInterval(clockInterval);
+    showModal("Παραίτηση",winner + " κερδίζουν!");
+  }
+});
+
+/* -------------------------------------------------------
+   ΕΚΚΙΝΗΣΗ
+------------------------------------------------------- */
+
+function boot() {
+  if (typeof Chess === "undefined") {
+    setEngineStatus("Σφάλμα chess.js","error");
+    $("statusBox").textContent =
+      "Δεν φορτώθηκε η βιβλιοθήκη chess.js. Χρειάζεται σύνδεση στο internet για την αρχική φόρτωση.";
+    return;
+  }
+
+  renderBoard();
+  renderMoves();
+  updateGameInfo();
+  updateClocks();
+  initEngine();
+}
+
+boot();
 </script>
+
 </body>
 </html>
